@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: MIT
+name: Replay
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+  OMP_NUM_THREADS: "1"
+jobs:
+  replay:
+    name: SHA256SUMS; seven exact transcripts under python -B -O; negative controls
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check SHA256SUMS
+        run: sha256sum -c SHA256SUMS
+      - name: Replay in a fresh copy (transcripts compared exactly; performance.py and wide_support_search.py are not part of the comparison)
+        run: |
+          set -e
+          D="$RUNNER_TEMP/pkg"; cp -R . "$D"; cd "$D"
+          python3 -c 'import platform; print("Python", platform.python_version(), platform.platform())'
+          python3 -B -O code/replay.py | tee replay.out
+          grep -qx "ALL SEVEN TRANSCRIPTS REPRODUCED" replay.out
+      - name: Negative controls (the replay must reject a changed transcript and a changed upstream module)
+        run: |
+          set -e
+          B="$RUNNER_TEMP/pkg"
+          D="$RUNNER_TEMP/neg-transcript"; cp -R "$B" "$D"; cd "$D"
+          sed 's#exact D(r,0)=55/7#exact D(r,0)=55/8#' code/recorded/verify_search.txt > t.tmp && mv t.tmp code/recorded/verify_search.txt
+          ! cmp -s code/recorded/verify_search.txt "$B/code/recorded/verify_search.txt"
+          if python3 -B -O code/replay.py > /dev/null 2>&1; then echo "changed transcript accepted"; exit 1; fi
+          echo "transcript change rejected"
+          D="$RUNNER_TEMP/neg-upstream"; cp -R "$B" "$D"; cd "$D"
+          echo "# changed" >> code/upstream/extensions.py
+          if python3 -B -O code/replay.py > /dev/null 2>&1; then echo "changed upstream module accepted"; exit 1; fi
+          echo "upstream change rejected"
+      - name: Tracked files unchanged
+        run: test -z "$(git status --porcelain --untracked-files=no)"

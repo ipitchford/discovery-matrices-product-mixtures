@@ -1,0 +1,177 @@
+{
+ "schemaVersion": "1.0",
+ "provenance": "Compiled 3 December 2026 for 0.1.0-candidate from the dated searches and source reading of the research and internal AI-assisted review (3 December 2026), the bibliography in source/manuscript.tex, REVIEW_SUMMARY.md and the paper. It records scrutiny performed, not historical priority.",
+ "contributionMap": [
+  {
+   "claim": "Mixtures of product orders one and three break the fast discovery-matrix search: an exact six-value example (418/21 against 55/7) and an unbounded family",
+   "unit": "statement",
+   "paperLocation": "Section 3",
+   "searches": [
+    {
+     "date": "2026-12-03",
+     "corpus": "public web, publisher pages, arXiv and the parent release: discovery matrices, e-values, product or symmetric-mean mergers, closed testing with e-values, SMAWK, total monotonicity, Monge arrays",
+     "query": "fast exact search for discovery-matrix rows under mixtures of product orders; failures of total monotonicity for gapped mixtures"
+    }
+   ],
+   "closestPriorWork": "The parent Evidence Press release (DOI 10.5281/zenodo.24727669), Proposition 5.2: a failure for orders one and four; its finite tests found no failure for orders one and three",
+   "verdict": "new-in-bounded-search",
+   "verdictNote": "settles the case the parent left open; the example is checked by subset enumeration"
+  },
+  {
+   "claim": "Any internal gap in the support makes every monotone column choice err by a factor growing like a power of K",
+   "unit": "statement",
+   "paperLocation": "Theorem 4.1",
+   "searches": [
+    {
+     "date": "2026-12-03",
+     "corpus": "public web, publisher pages, arXiv and the parent release: discovery matrices, e-values, product or symmetric-mean mergers, closed testing with e-values, SMAWK, total monotonicity, Monge arrays",
+     "query": "fast exact search for discovery-matrix rows under mixtures of product orders; failures of total monotonicity for gapped mixtures"
+    },
+    {
+     "date": "2026-12-03",
+     "corpus": "searches for approximately totally monotone arrays, approximate row minima, geometric grouping and FPTAS techniques, and certified approximation of closed-testing shortcuts",
+     "query": "relative-error certificates for discovery matrices; lower bounds for monotone column selection"
+    }
+   ],
+   "closestPriorWork": "Aggarwal et al. 1987 (SMAWK under total monotonicity); Klawe and Kleitman 1990 (generalised matrix searching)",
+   "verdict": "new-in-bounded-search",
+   "verdictNote": "no lower bound for monotone selectors on these arrays was found; unrestricted algorithms are not covered"
+  },
+  {
+   "claim": "Sharp coefficient rule for three consecutive orders; sufficient and local conditions for wider contiguous mixtures",
+   "unit": "statement",
+   "paperLocation": "Theorems 6.1, 6.4, 6.5; Corollaries 6.2-6.3",
+   "searches": [
+    {
+     "date": "2026-12-03",
+     "corpus": "public web, publisher pages, arXiv and the parent release: discovery matrices, e-values, product or symmetric-mean mergers, closed testing with e-values, SMAWK, total monotonicity, Monge arrays",
+     "query": "fast exact search for discovery-matrix rows under mixtures of product orders; failures of total monotonicity for gapped mixtures"
+    },
+    {
+     "date": "2026-12-03",
+     "corpus": "searches on Newton and Maclaurin inequalities, ultra-log-concavity of elementary symmetric means, likelihood-ratio couplings and mixtures of symmetric means",
+     "query": "coefficient conditions for persistence of column comparisons under mixtures of elementary symmetric means"
+    }
+   ],
+   "closestPriorWork": "Parent release (degree crossing, adjacent orders); Liggett 1997 and Pemantle 2000 (ultra-log-concavity); Efron 1965 (likelihood-ratio couplings)",
+   "verdict": "new-in-bounded-search",
+   "verdictNote": "the inequalities used are classical and credited; the coefficient rule was not found"
+  },
+  {
+   "claim": "Certified relative bracket for every entry of a row with O(d^3 K/eps) operations, keeping validity through the lower bound; sequential model showing an overstated entry can lose validity",
+   "unit": "statement",
+   "paperLocation": "Theorem 5.1; Section 7, Proposition 7.1",
+   "searches": [
+    {
+     "date": "2026-12-03",
+     "corpus": "searches for approximately totally monotone arrays, approximate row minima, geometric grouping and FPTAS techniques, and certified approximation of closed-testing shortcuts",
+     "query": "relative-error certificates for discovery matrices; lower bounds for monotone column selection"
+    },
+    {
+     "date": "2026-12-03",
+     "corpus": "public web, publisher pages, arXiv and the parent release: discovery matrices, e-values, product or symmetric-mean mergers, closed testing with e-values, SMAWK, total monotonicity, Monge arrays",
+     "query": "fast exact search for discovery-matrix rows under mixtures of product orders; failures of total monotonicity for gapped mixtures"
+    }
+   ],
+   "closestPriorWork": "Ibarra and Kim 1975, Halman et al. 2014 (geometric grouping); Vovk and Wang 2023, 2024 (validity and admissibility of discovery reports)",
+   "verdict": "partially-known-cited",
+   "verdictNote": "the grouping technique is standard and credited; its application with amortised block ends to discovery matrices was not found"
+  },
+  {
+   "claim": "Method: reduce search exactness to persistence of pairwise column comparisons, read off coefficient signs after inserting a large value, and certify approximations by binomial blocks; exact rational replay with a check program written from the definitions",
+   "unit": "method",
+   "paperLocation": "Sections 4-6 and 8; code/",
+   "searches": [
+    {
+     "date": "2026-12-03",
+     "corpus": "searches on Newton and Maclaurin inequalities, ultra-log-concavity of elementary symmetric means, likelihood-ratio couplings and mixtures of symmetric means",
+     "query": "coefficient conditions for persistence of column comparisons under mixtures of elementary symmetric means"
+    },
+    {
+     "date": "2026-12-03",
+     "corpus": "searches for approximately totally monotone arrays, approximate row minima, geometric grouping and FPTAS techniques, and certified approximation of closed-testing shortcuts",
+     "query": "relative-error certificates for discovery matrices; lower bounds for monotone column selection"
+    }
+   ],
+   "closestPriorWork": "Parent release (degree-crossing method); Burkard, Klinz and Rudolf 1996 (Monge-type properties)",
+   "verdict": "known-cited",
+   "verdictNote": "the techniques are standard and credited; their use for product mixtures is new within the searches"
+  }
+ ],
+ "sourcesReadInFull": [
+  {
+   "citation": "Anonymous, Linear-time discovery-matrix rows for every fixed product order, Evidence Press v0.1.0-candidate (2026)",
+   "usedFor": "degree-crossing results (Theorems 3.2, 3.4, Lemma 3.6), SMAWK port, adjacent-order theorem, open gap-two case",
+   "readWhat": "complete tagged manuscript source (shipped as source/parent-manuscript.tex) and code",
+   "evidenceLocator": "https://doi.org/10.5281/zenodo.24727669",
+   "date": "2026-12-03"
+  },
+  {
+   "citation": "Vovk, V. and Wang, R., Canadian Journal of Statistics 52, e11833 (2024)",
+   "usedFor": "definitions, product-average mergers, short-list rule, cores and tails",
+   "readWhat": "complete article",
+   "evidenceLocator": "https://doi.org/10.1002/cjs.11833",
+   "date": "2026-12-03"
+  },
+  {
+   "citation": "Aggarwal, A., Klawe, M. M., Moran, S., Shor, P. and Wilber, R., Algorithmica 2, 195-208 (1987)",
+   "usedFor": "SMAWK guarantee and its monotone column choice",
+   "readWhat": "algorithm and correctness argument",
+   "evidenceLocator": "https://doi.org/10.1007/BF01840359",
+   "date": "2026-12-03"
+  }
+ ],
+ "limitationTriage": [
+  {
+   "limitation": "Four or more contiguous orders not fully classified",
+   "closingQuestion": "Does log-concavity of k w_k suffice for all column pairs at width four and above?",
+   "triedOrSearched": "one bounded proof attempt (the three-order route needs multiplier bounds log-concavity alone does not give) and a targeted search with exact confirmation (20,000 runs, no failure)",
+   "estimatedCost": "weeks; needs new ingredients",
+   "decision": "OPEN",
+   "cheap": false,
+   "reasonOpen": "stated as Conjecture 6.8 with its evidence"
+  },
+  {
+   "limitation": "No lower bound for unrestricted exact algorithms on gapped mixtures",
+   "closingQuestion": "Is exact row computation for gapped mixtures possible with linear work by a non-monotone method?",
+   "triedOrSearched": "matrix-search and approximation literature searched; no relevant lower-bound technique found",
+   "estimatedCost": "research-level",
+   "decision": "OPEN",
+   "cheap": false,
+   "reasonOpen": "outside the reach of the monotone-selector argument"
+  },
+  {
+   "limitation": "No upper bound on the error of monotone column choices",
+   "closingQuestion": "What is the optimal growth exponent?",
+   "triedOrSearched": "growth measured on the proof family (code/independent_checks.py)",
+   "estimatedCost": "weeks",
+   "decision": "OPEN",
+   "cheap": false,
+   "reasonOpen": "only the lower bound is proved"
+  },
+  {
+   "limitation": "Exploratory search was described as exact",
+   "closingQuestion": "Is the description of the wide-support search accurate?",
+   "triedOrSearched": "Codex audit; description corrected to floating-point search with exact confirmation, tail-length array only",
+   "estimatedCost": "hours",
+   "decision": "CLOSED",
+   "cheap": true
+  }
+ ],
+ "extensionScout": {
+  "by": "internal AI-assisted review (Claude panel and lead; Codex audit)",
+  "date": "2026-12-03",
+  "proposals": [
+   "full contiguous classification",
+   "lower bound for unrestricted exact algorithms",
+   "proxy bracket for contiguous mixtures",
+   "comparison of the sufficient conditions",
+   "independent check program",
+   "error growth of monotone selectors"
+  ],
+  "actions": [
+   "Corollary 6.3, Remark 6.7, code/independent_checks.py and the error-growth computation added and audited",
+   "full contiguous classification attempted within a bounded budget and recorded as Conjecture 6.8; unrestricted lower bound not attempted"
+  ]
+ }
+}

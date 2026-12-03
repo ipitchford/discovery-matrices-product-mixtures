@@ -1,0 +1,21 @@
+total size: e=[23, 21, 1, 1, 0, 0], r=2
+  eligible subsets=16, exact D(r,0)=55/7, attaining one-based set=[(1, 2, 5, 6)]
+  regularised true, total-size, rectangular rows:
+    55/7, 136/35
+    418/21, 136/35
+    55/7, 136/35
+  reported/exact=38/15, excess=253/21
+  a=1: b=0,...,4: 21, 15/2, 5, 55/14, 136/35
+  a=2: b=0,...,4: 1076/7, 220/21, 55/7, 708/35, 418/21
+  long total-size SMAWK selections (a,m): [(1, 5), (2, 6)]
+tail length: e=[16, 16, 1, 1, 1, 0, 0, 0, 0, 0], r=4
+  eligible subsets=64, exact D(r,0)=2006/441, attaining one-based set=[(1, 2, 3, 4, 6, 7, 8, 9, 10)]
+  regularised true, total-size, rectangular rows:
+    2006/441, 211/126, 10/49, 5/42
+    2006/441, 211/126, 10/49, 5/42
+    383/84, 211/126, 10/49, 5/42
+  reported/exact=8043/8024, excess=19/1764
+  a=3: b=0,...,6: 62/7, 61/14, 106/35, 83/35, 482/245, 331/196, 211/126
+  a=4: b=0,...,6: 629/14, 102/5, 1241/105, 1938/245, 1139/196, 2006/441, 383/84
+  long total-size SMAWK selections (a,m): [(1, 6), (2, 7), (3, 9), (4, 9)]
+ALL EXACT CHECKS PASSED

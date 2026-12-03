@@ -1,0 +1,3 @@
+16 atoms; mass=1; exact E=1; extended E=1775/1764=1+11/1764.
+At alpha=7/1114, randomized e-to-p conversion gives size=1775/280728; size/alpha=1775/1764.
+Sup_t t P(Z>=t) on this distribution = 215/644.

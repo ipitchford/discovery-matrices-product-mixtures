@@ -1,0 +1,4 @@
+log-concave v, orders up to six: runs 20000 ; exact failures found 0
+control, orders 1 and 3 (gap): exact failures found in 38 of 300 runs
+control, orders 1-3 at half the boundary: exact failures found in 9 of 300 runs
+control, orders 1-4, v not log-concave: exact failures found in 10 of 300 runs

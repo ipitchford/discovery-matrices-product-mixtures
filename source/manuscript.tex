@@ -1,0 +1,477 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm,top=25mm,bottom=26mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,xcolor,graphicx,hyperref}
+\definecolor{ink}{HTML}{503458}
+\definecolor{boxbg}{HTML}{F4EFF5}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink,
+ pdftitle={Product mixtures in discovery matrices for e-values},pdfauthor={Anonymous}}
+\setlength{\parindent}{1.15em}
+\setlength{\parskip}{2pt}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\ep}{\varepsilon}
+\newcommand{\mult}[2]{#1^{[#2]}}
+\newcommand{\lo}{\underline{D}}
+\newcommand{\up}{\overline{D}}
+\pagestyle{myheadings}
+\markright{\normalfont\small Product mixtures in discovery matrices for e-values}
+\begin{document}
+\begin{center}
+{\small\sffamily\color{ink} EVIDENCE PRESS \quad / \quad RESEARCH MANUSCRIPT}\\[13pt]
+{\LARGE\bfseries Product mixtures in discovery matrices for e-values}\\[6pt]
+{\large When the fast monotone search fails, which mixtures are safe,\\ and a certified approximation with linear work per row}\\[10pt]
+{\normalsize Anonymous}\\[4pt]
+{\small 3 December 2026}\\[2pt]
+{\small Version 0.1.0-candidate. DOI \href{https://doi.org/10.5281/zenodo.24789614}{10.5281/zenodo.24789614}.}
+\end{center}
+\begin{abstract}
+Vovk and Wang's discovery matrix turns $K$ e-values into simultaneous lower confidence bounds on the number of true discoveries among the $r$ highest-ranked hypotheses, for every $r$ at once. With independent or sequential e-values a natural merging function is a fixed mixture of product averages of several orders, which hedges between rewarding one very large e-value and rewarding several moderate ones. An earlier Evidence Press paper showed that one row of the matrix can be computed exactly with linear work by the SMAWK matrix search for every single order and for two adjacent orders, and left open mixtures whose orders differ by two. We settle that case and the wider question of which mixtures are safe. A six-value example with orders one and three shows that the fast search can report $418/21$ where the exact entry is $55/7$, and a one-parameter family makes the overstatement arbitrarily large. More generally, if a mixture omits any order between two of its positive orders, every procedure that chooses candidate columns monotonically, including SMAWK, can overstate an entry by a factor growing like a power of $K$. For three consecutive orders $p,p+1,p+2$ both fast searches are exact for every input precisely when $(p+1)^2w_{p+1}^2\ge p(p+2)w_pw_{p+2}$; for wider contiguous mixtures we give sufficient conditions, and a necessary condition that is exact for neighbouring columns; closing the gap between them is left as a conjecture. For every mixture of orders up to $d$ we give a certified algorithm that returns, for every entry of a row, lower and upper bounds within a factor $1+\ep$ using $O(d^3K/\ep)$ arithmetic operations per row; the lower bound keeps the statistical guarantee of the exact matrix. An overstated entry can break that guarantee, as an explicit sequential model shows.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+This section explains the statistical object, why the choice of merging function matters, what was known, what this paper adds and how the paper is organised.
+
+\paragraph{E-values and discovery matrices.}
+An \emph{e-value} for a null hypothesis is a nonnegative statistic whose expectation is at most one when the null is true; a large e-value is evidence against the null, and by Markov's inequality rejecting when it exceeds $1/\alpha$ has error probability at most $\alpha$ \cite{vw21}. Suppose a study tests $K$ hypotheses and ranks them by their e-values, largest first. Vovk and Wang \cite{vw23,vw24} summarise the evidence in a triangular \emph{discovery matrix}: for every $r$ and every $j<r$, the entry $D(r,j)$ measures the evidence that more than $j$ of the top $r$ hypotheses are false nulls, that is, true discoveries. Thresholding the matrix at $1/\alpha$ gives a lower confidence bound on the number of true discoveries among the top $r$, valid simultaneously over all $r$ and over data-dependent choices of $r$. The construction is closed testing with e-values. It belongs to the same family as the simultaneous false-discovery-proportion bounds of Goeman and Solari \cite{goemansolari,goeman19} and the e-value procedures for false discovery rate control, such as e-BH and its closed-testing improvements \cite{wangramdas,xu25}.
+
+\paragraph{Why the merging function matters.}
+Each entry $D(r,j)$ is a minimum, over every set of hypotheses that could be the true nulls, of a \emph{merging function} applied to their e-values. The analyst fixes this function in advance. For independent or sequential e-values a natural family consists of the product averages $U_k$: the average, over all $k$-element subsets, of the product of the $k$ e-values. Order one is the arithmetic mean, which responds to a single very large e-value. Higher orders reward several moderately large e-values but are pulled towards zero by small ones. A fixed mixture $w_1U_1+w_2U_2+\cdots$ hedges between these behaviours, and it is an e-merging function under the same independence or sequential conditions \cite{vw24}. So mixtures are a reasonable default for an analyst who does not know in advance whether the signal is concentrated in a few hypotheses or spread over many.
+
+\paragraph{The computational problem.}
+A direct evaluation of one entry ranges over exponentially many sets. Vovk and Wang reduce each row of the matrix to a minimum over a two-dimensional array of $O(K^2)$ candidate cells. When this array is \emph{totally monotone}, the SMAWK matrix search \cite{smawk} finds every row minimum with linear work. An earlier Evidence Press paper \cite{ep} proved total monotonicity for every single product order and for mixtures of two adjacent orders, giving exact rows with linear work. It also exhibited a mixture of orders one and four on which the fast search returns a wrong value, and its finite tests found no failure for orders one and three. Whether mixtures whose orders differ by two are safe was left open.
+
+\paragraph{What is new.}
+\begin{enumerate}
+\item \emph{Gap two fails.} For $F=(5U_1+2U_3)/7$, an exact six-value example makes the total-size search return $418/21$ where the true entry is $55/7$; a one-parameter family makes the ratio unbounded (Section~\ref{sec:examples}).
+\item \emph{Any missing order is fatal for monotone column choices.} If a mixture has an internal gap, no procedure that selects candidate columns monotonically, SMAWK included, can guarantee any bounded error factor; the factor can grow like a power of $K$ (Theorem~\ref{thm:gap}).
+\item \emph{Which weights are safe.} For three consecutive orders the searches are exact for every input if and only if $(p+1)^2w_{p+1}^2\ge p(p+2)w_pw_{p+2}$ (Theorem~\ref{thm:triple}). For wider contiguous mixtures we give two sufficient conditions (Theorem~\ref{thm:positive}), a condition that is necessary and sufficient for neighbouring columns (Theorem~\ref{thm:local}), and a cheap bracket for every contiguous mixture (Corollary~\ref{cor:proxy}).
+\item \emph{A certified algorithm for every mixture.} Lower and upper bounds within a factor $1+\ep$ for every entry of a row, with $O(d^3K/\ep)$ arithmetic operations per row and a lower bound that keeps the statistical guarantee (Theorem~\ref{thm:approx}).
+\item \emph{Why exactness matters statistically.} An explicit sequential model in which the overstated value has expectation $1775/1764>1$, and a converse: an exact-last-row report is valid in every sequential model only if it never exceeds the exact matrix (Section~\ref{sec:stats}).
+\end{enumerate}
+
+\begin{table}[tb]\centering
+\fcolorbox{ink}{boxbg}{\begin{minipage}{0.92\linewidth}
+\textbf{Practical rule.} Write the merger as $F=w_0+\sum_{k=1}^d w_kU_k$ with nonnegative weights fixed before seeing the data; for statistical use the weights sum to at most one and the e-values are independent or sequential. The constant $w_0$ plays no role in the search.
+\begin{itemize}
+\item \emph{Safe for the exact fast search (SMAWK, linear work per row):} a single order; two adjacent orders with any weights (\cite{ep}, Corollary~\ref{cor:classification}); three consecutive orders with $(p+1)^2w_{p+1}^2\ge p(p+2)w_pw_{p+2}$, for example equal weights on $U_1,U_2,U_3$; contiguous orders with $w_k/\binom{d+1}k$ log-concave (both searches) or $k!\,w_k$ log-concave (tail-length search), by Theorem~\ref{thm:positive}.
+\item \emph{Not safe:} any mixture that skips an order between two of its positive orders, such as $U_1$ with $U_3$, or $U_1$ with $U_4$; three consecutive orders below the boundary above; any contiguous mixture for which $k\,w_k$ is not log-concave (Theorem~\ref{thm:local}). Use the certified algorithm of Theorem~\ref{thm:approx}, or an exhaustive scan of the $O(K^2)$ cells, and base decisions on the lower bound.
+\item \emph{Not yet covered:} four or more contiguous orders with $k\,w_k$ log-concave but outside Theorem~\ref{thm:positive}. Use the certified algorithm or the bracket of Corollary~\ref{cor:proxy}.
+\end{itemize}
+\end{minipage}}
+\end{table}
+
+\paragraph{Roadmap.}
+Section~\ref{sec:defs} fixes notation. Section~\ref{sec:examples} gives the exact failures. Section~\ref{sec:gap} proves the lower bound for monotone column choices. Section~\ref{sec:approx} gives the certified algorithm. Section~\ref{sec:weights} identifies the weights for which the fast searches are exact. Section~\ref{sec:stats} explains why an overstated entry matters statistically. Section~\ref{sec:checks} reports exact computational checks and a worked example, and Section~\ref{sec:open} discusses related work and open questions.
+
+\section{Definitions and notation}\label{sec:defs}
+This section defines the merger, the discovery entries and the two candidate arrays searched by SMAWK.
+
+Write $E_k(S)$ for the elementary symmetric polynomial of degree $k$ on a nonempty list $S$ of size $m$, with $E_0=1$. For $0\le k\le m$ set $U_k(S)=E_k(S)/\binom mk$, the average of the products of $k$ distinct entries. For $k>m$ Vovk and Wang use the product of all $m$ entries \cite{vw24}; we call this the \emph{short-list rule}. Throughout,
+\[
+ F(S)=w_0+\sum_{k=1}^d w_k U_k(S),\qquad w_k\ge0,\quad w_d>0.
+\]
+The algebra allows arbitrary nonnegative weights. The e-value interpretation assumes weights fixed in advance with $\sum_{k=0}^d w_k\le1$ and a valid model for the true-null e-values, for instance independence or the sequential conditional-mean condition of \cite{vw24}. We state the arguments for finite observations; infinite e-values are treated at the end of Section~\ref{sec:approx}. For $d>K$ all orders above $K$ coincide with order $K$ on every list that can occur and can be combined into one.
+
+Order the observations $e_1\ge\cdots\ge e_K\ge0$, breaking ties by index, and put $R_r=\{1,\ldots,r\}$. For $0\le j<r$ the discovery entry is
+\begin{equation}
+ D(r,j)=\min_{I:\,|R_r\setminus I|\le j}F((e_i)_{i\in I}). \label{eq:discovery}
+\end{equation}
+Let $Q=K-r$, let $A_a$ contain the $a$ smallest values in $R_r$ (the \emph{core}), and let $B_b$ contain the $b$ smallest values outside $R_r$ (the \emph{tail}), with $B_0$ empty. For fixed counts $a,b$, replacing each block by its smallest values cannot increase a symmetric merger that is nondecreasing in each coordinate. Thus
+\begin{equation}
+ S_a=\min_{0\le b\le Q}F(A_a,B_b),\qquad
+ D(r,j)=\min_{r-j\le a\le r}S_a . \label{eq:core}
+\end{equation}
+A comma between lists means concatenation. The last minimum, over cores, is called \emph{regularisation}; it matters because short lists use the short-list rule.
+
+Two candidate arrays organise the cells within one row $r$. The \emph{tail-length array} is $M(a,b)=F(A_a,B_b)$ for cores $a\ge d$; cores $a<d$ are scanned directly. The \emph{total-size array} is $H(a,m)=F(A_a,B_{m-a})$ for $\max(d,a)\le m\le a+Q$; cells with $m<d$ are scanned directly. An array $J$ is totally monotone, with ties broken to the right, if
+\begin{equation}
+ J(a,v)\le J(a,u)\quad\Longrightarrow\quad J(a',v)\le J(a',u)
+ \qquad (a<a',\ u<v). \label{eq:tm}
+\end{equation}
+For $H$ this refers first to four defined entries; its interval of defined columns moves right as $a$ increases, and the placeholder completion of \cite[Lemma 4.3]{ep} then permits SMAWK, which finds all row minima with a linear number of evaluations when \eqref{eq:tm} holds \cite{smawk}. Property \eqref{eq:tm} says that the best candidate column for a core can only move right as the core grows; we also say that column comparisons \emph{persist}. A procedure that selects one candidate column per core is \emph{monotone} if the selected column is nondecreasing in the core size. SMAWK is monotone on every input, because its recursion interpolates between chosen columns.
+
+Table~\ref{tab:notation} collects the symbols used in more than one section.
+\begin{table}[ht]\centering\small
+\caption{Notation.}\label{tab:notation}
+\begin{tabular}{@{}ll@{}}\toprule
+$U_k$, $E_k$ & product average of order $k$ and elementary symmetric polynomial\\
+$w_k$, $d$ & mixture weights and largest order with $w_d>0$\\
+$v_k=kw_k$ & size-biased weights (Section~\ref{sec:weights})\\
+$K,r,j$ & number of hypotheses, discovery row, number of allowed omissions\\
+$Q=K-r$ & number of observations outside the top $r$\\
+$A_a$, $B_b$ & core ($a$ smallest of the top $r$) and tail ($b$ smallest of the rest)\\
+$M(a,b)$, $H(a,m)$ & tail-length and total-size candidate arrays\\
+$S_a$ & best candidate for core $a$; $D(r,j)=\min_{a\ge r-j}S_a$\\
+$\lo(r,j)$, $\up(r,j)$ & certified lower and upper bounds (Section~\ref{sec:approx})\\
+$\Delta_k=U_k(T)-U_k(S)$ & change in an order-$k$ average when a list $S$ is extended to $T$\\
+\bottomrule\end{tabular}
+\end{table}
+
+\section{Two exact search failures}\label{sec:examples}
+This section shows, by exact arithmetic, that both fast searches can return wrong entries for a mixture whose orders differ by two, and that the error can be arbitrarily large.
+
+Take $F=(5U_1+2U_3)/7$. For the six observations $(23,21,1,1,0,0)$ and $r=2$, Table~\ref{tab:six} lists all long candidates. In the first core, column 5 beats column 4, so SMAWK's reduction step discards column 4. In the second core column 4 is the unique minimiser. The surviving columns are 5 and 6, and the search returns $418/21$ at column 6. The short cell at $a=2,m=2$ is $1076/7$ and does not repair the error. All $2^4=16$ eligible subsets contain indices 1 and 2. Only $\{1,2,5,6\}$ attains $55/7$: on $(23,21,0,0)$ the mean is $11$ and the cubic average is zero. The ratio is $38/15$. At an evidence threshold of 10 the fast search and the exact matrix reach different conclusions on these data.
+\begin{table}[ht]\centering
+\caption{Long candidates for the six observations. Columns count total size $m$. The dash marks a cell outside the defined range.}\label{tab:six}
+\begin{tabular}{@{}crrrr@{}}\toprule
+Core size $a$ & $m=3$ & $m=4$ & $m=5$ & $m=6$\\\midrule
+1 & $5$ & $55/14$ & $\mathbf{136/35}$ & ---\\
+2 & $220/21$ & $\mathbf{55/7}$ & $708/35$ & $418/21$\\\bottomrule\end{tabular}
+\end{table}
+
+The tail-length search scans both cores at $r=2$, so a second example is needed for it. With $r=4$ and $(16,16,1,1,1,0,0,0,0,0)$ the searched cores have sizes 3 and 4. The first is strictly decreasing over tail counts $b=0,\ldots,6$, so reduction keeps only $b=6$. In the last two columns the scores are
+\[
+\begin{array}{c|cc}
+ & b=5 & b=6\\\hline
+a=3 &331/196 & 211/126\\
+a=4 &2006/441 &383/84 .
+\end{array}
+\]
+Enumerating the $2^6=64$ eligible subsets gives a unique minimiser that omits only the fifth observation. The tail search overstates $D(4,0)=2006/441$ by $19/1764$; the total-size search happens to be exact here. Both calculations use the released rightmost-tie SMAWK routine of \cite{ep} (details in the supplement).
+
+\paragraph{Unbounded error at fixed size.}
+In the six-observation example replace the leading pair by $(t,t)$. For $t>15$ the first core's long scores, multiplied by 7, are $5t/3$, $5(t+1)/4$ and $6t/5+2$, strictly decreasing. For the second core the correct column 4 scores $5t/2$ on the same scale, columns 5 and 6 score $t^2/5+2t+1$ and $t^2/5+28t/15+5/3$, column 3 scores $10t/3$ and the short column 2 scores $2t^2+5t$. The search therefore selects column 6 and
+\begin{equation}
+ \frac{\widehat D(2,0)}{D(2,0)}
+  =\frac{6t^2+56t+50}{75t}\longrightarrow\infty . \label{eq:six}
+\end{equation}
+These are pointwise errors in a reported evidence value. Section~\ref{sec:stats} turns them into a failure of the statistical guarantee.
+
+\section{What a missing product order costs}\label{sec:gap}
+This section shows that the failure in Section~\ref{sec:examples} is not an accident of SMAWK: whenever a mixture skips an order, every monotone choice of candidate columns can be wrong by a factor that grows with $K$.
+
+Call $p<h$ \emph{successive occupied orders} if $w_p w_h>0$ and $w_k=0$ for $p<k<h$. The mixture has an \emph{internal gap} if some successive occupied orders have $h\ge p+2$. The constant $w_0$ plays no role.
+
+In plain terms, the next theorem builds inputs on which the best column for one core lies far to the left of the best column for the next core. Any procedure forced to move right as the core grows must then accept a poor column in one of the two cores.
+
+\begin{theorem}[Lower bound for monotone column choices]\label{thm:gap}
+Fix a mixture with an internal gap $p<h$. For infinitely many $K$ there are strictly decreasing positive rational observations and a row $r=d+1$ with the following property. Choose a defined column for each of the cores $a=d$ and $a=d+1$, nondecreasing in tail length or in total size. Report the selected score at $j=0$ and the smaller of the two selected scores at $j=1$. At least one reported entry exceeds the exact entry by a factor at least
+\[
+ c_0 K^{p(h-p-1)/(h+p)},
+\]
+where $c_0>0$ depends only on the mixture. The same inputs work for every such choice and for both indexings.
+\end{theorem}
+\begin{proof}
+Superscripts in square brackets denote multiplicity. For a large integer $n$ put $\lambda=\lfloor n^\gamma\rfloor$ with $\gamma=(h+p)/(2p+1)>1$, and start from the list
+\[
+ (\mult{x}{p+1},\mult{1}{d-p}\mid \mult{1}{\lambda},\mult{0}{n}),
+\]
+where the bar follows the top $r=d+1$ values and $x>1$. The two cores contain respectively $p$ and $p+1$ copies of $x$. Neither row has cells handled by the short-list rule, since $m\ge a\ge d$. For a candidate of length $m$ containing $\ell$ copies of $x$ and $s$ ones, the coefficient of $x^\ell$ in its score is
+\begin{equation}
+ P_\ell(m,s)=\sum_{k=\ell}^{d} w_k\binom{s}{k-\ell}\Big/\binom mk , \label{eq:coeff}
+\end{equation}
+with impossible binomial coefficients read as zero; obtaining $x^\ell$ requires all $\ell$ large entries. Every leading coefficient is positive: the order-$p$ term suffices in the upper core, and the lower core contains $d-p\ge h-p-1$ ones even before any tail is added. For each fixed $n$, every lower-core score therefore exceeds every upper-core score once $x$ is large. Consequently the reported $j=1$ value is the selected upper-core score, the reported $j=0$ value is the selected lower-core score, and the exact entries are $D(r,1)=\min_m H(d,m)$ and $D(r,0)=\min_m H(d+1,m)$.
+
+Let $m_1$ and $m_2$ be the total sizes selected in the two cores; either monotonicity convention gives $m_2\ge m_1$. If $m_1\le3n$, the upper-core coefficient at $m_1$ is at least $w_p/\binom{m_1}p\ge c_1 n^{-p}$. At the full tail \eqref{eq:coeff} is $O(\lambda^{-p})$, since each numerator is $O(\lambda^{k-p})$ and each denominator has order $\lambda^k$. As $x\to\infty$ the ratio of the two scores tends to at least $c_2(\lambda/n)^p$, and the full-tail candidate bounds $D(r,1)$ from above.
+
+If $m_1>3n$, then $m_2>3n$. The lower-core candidate at $m_2$ then contains all $n$ zeros and $s=m_2-n-(p+1)\ge m_2/2$ ones for large $n$, counting the core ones. The $k=h$ summand in \eqref{eq:coeff} is at least $c_3 m_2^{-p-1}\ge c_4\lambda^{-p-1}$. In the same core consider the tail consisting of just the $n$ zeros: there $s=d-p$ is fixed and \eqref{eq:coeff} is $O(n^{-h})$, because $h$ is the first occupied order above $p$ and $\ell=p+1$. The limiting ratio is at least $c_5 n^h/\lambda^{p+1}$, and the zero-tail candidate bounds $D(r,0)$ from above.
+
+The choice of $\gamma$ makes the two powers of $n$ equal: $p(\gamma-1)=h-(p+1)\gamma$. Since $K=d+1+n+\lambda\asymp\lambda=n^{\gamma}$ up to rounding, both bounds are at least a constant times $K^{p(\gamma-1)/\gamma}=K^{p(h-p-1)/(h+p)}$. For each $n$ only finitely many comparisons are involved, so one integer $x$ makes all the limiting bounds hold with half their constants and keeps the rows separated. Finally replace $e_i$ by $e_i+\delta(K+1-i)$ with a rational $\delta>0$. For $\delta$ small enough every one of the finitely many strict inequalities used survives, all observations become positive and distinct, and the ranking cut-off is unambiguous.
+\end{proof}
+
+For orders one and three the exponent is $1/4$; for orders one and four it is $2/5$. The supplement computes, for the family in the proof, the smallest error over all monotone column choices and finds the expected growth (Section~\ref{sec:checks}). The theorem covers every monotone selector, not only SMAWK, and its monotonicity restriction is essential: a selector that may choose columns freely is not covered, and the theorem gives no lower bound on the work of such algorithms. A placeholder value would not count, because the theorem requires a defined candidate in each core.
+
+\section{Certified bounds for every mixture}\label{sec:approx}
+This section gives an algorithm that works for every mixture, gapped or not. It gives up exactness but keeps linear work per row, and it reports a bracket whose lower end can be used exactly as the exact entry would be.
+
+\begin{theorem}[A simultaneous relative certificate]\label{thm:approx}
+For every fixed nonnegative mixture of orders up to $d\ge1$ and every $0<\ep\le1$ one can compute, for all $j<r$ at once,
+\[
+ \lo(r,j)\le D(r,j)\le \up(r,j)\le(1+\ep)\lo(r,j).
+\]
+After sorting, one row takes $O(d^3K/\ep)$ arithmetic operations and comparisons and $O(dK)$ working space. Each upper bound is the score of an eligible set. The bounds also hold when $D(r,j)=0$, where both are zero.
+\end{theorem}
+\begin{proof}
+\emph{Blocks.} For a core $a$, group consecutive total sizes $m$ into blocks. Each $m<d$ forms its own block, evaluated exactly with the short-list rule. A block starting at $\ell\ge d$ ends at the largest $u\le a+Q$ with
+\begin{equation}
+ \binom ud\le(1+\ep)\binom\ell d . \label{eq:block}
+\end{equation}
+Write $E_k(m)=E_k(A_a,B_{m-a})$. Within a block the candidate lists are nested and nonnegative, so $E_k(m)\ge E_k(\ell)$ for $\ell\le m\le u$. The block's lower bound and its sampled score are
+\[
+ \underline f=\sum_{k=0}^d w_k\frac{E_k(\ell)}{\binom uk},
+ \qquad \overline f=\sum_{k=0}^d w_k\frac{E_k(\ell)}{\binom\ell k}.
+\]
+Every score in the block is at least $\underline f$, and $\overline f$ is the score at $m=\ell$. Since $\binom u{k+1}\big/\binom\ell{k+1}=\frac{u-k}{\ell-k}\binom uk\big/\binom\ell k$, the ratio $\binom uk/\binom\ell k$ increases with $k$, so \eqref{eq:block} gives $\overline f\le(1+\ep)\underline f$. Take minima of the lower and of the upper values separately over the blocks of all eligible cores; running minima over $a$ implement \eqref{eq:core} for every $j$. The block with the smallest lower value has upper value within the factor $1+\ep$, so the two minima satisfy the claimed inequality, although they may come from different blocks.
+
+\emph{Number of blocks.} Put $\eta=\ep/(2d)$. For integers $s\ge0$,
+\[
+ \binom{\ell+s}d\Big/\binom\ell d=\prod_{i=0}^{d-1}\Bigl(1+\frac{s}{\ell-i}\Bigr)\le\Bigl(1+\frac{s}{\ell-d+1}\Bigr)^d .
+\]
+Since $(1+\eta)^d\le e^{\ep/2}\le1+\ep$ for $0<\ep\le1$, every block that is not the last in its core reaches at least $\ell+\lfloor\eta(\ell-d+1)\rfloor$, so the next start $\ell'$ satisfies $\ell'-d+1>(1+\eta)(\ell-d+1)$. A core $a\ge d$ therefore uses at most $1+\log(1+Q/(a-d+1))/\log(1+\eta)$ blocks. With $\nu=\max(0,r-d+1)$ long cores, the sum of these logarithms is exactly
+\begin{equation}
+ \sum_{i=1}^{\nu}\log\Bigl(1+\frac Qi\Bigr)=\log\binom{\nu+Q}{\nu}\le K\log 2 . \label{eq:amort}
+\end{equation}
+A core $a<d$ has at most $Q+1$ cells and so at most $Q+1$ blocks; together these cores contribute at most $(d-1)(Q+1)\le dK$ blocks. Since $1/\log(1+\eta)=O(d/\ep)$, a row uses $O(dK/\ep)$ blocks, whatever the size of the observations.
+
+\emph{Work per block.} Precompute the coefficient lists $E_0,\ldots,E_d$ of every core and every tail using $E_k(S,x)=E_k(S)+xE_{k-1}(S)$, and the binomial denominators, in $O(dK)$ work and space. The end $u(\ell)$ of a block starting at $\ell$, before truncation at $a+Q$, depends only on $\ell$ and not on the core, and it is nondecreasing in $\ell$. One forward pointer therefore computes $u(\ell)$ for every $\ell\le K$ in $O(K)$ comparisons, once per row. Each core then walks through its blocks by setting $\ell\leftarrow\min(u(\ell),a+Q)+1$, at constant cost per block. At each block start, convolving the core and tail coefficient lists gives all $E_k(\ell)$ in $O(d^2)$ operations. The total is $O(dK/\ep)\cdot O(d^2)=O(d^3K/\ep)$.
+\end{proof}
+
+\paragraph{Infinite e-values.}
+Under the convention of \cite{ep}, any list containing an infinite entry has infinite score for a mixture with a positive order, even if it also contains zeros. If the sorted list starts with $\kappa$ infinite values, every entry with $j<\kappa$ is infinite, and for $r>\kappa$ and $j\ge\kappa$
+\[
+ D(r,j)=D_{\mathrm{fin}}(r-\kappa,\,j-\kappa),
+\]
+the entry of the finite list obtained by deleting the infinite values: every eligible set with a finite score omits all $\kappa$ of them, using $\kappa$ of the $j$ allowed omissions. A purely constant merger is evaluated directly. The stated costs count arithmetic operations and exact comparisons; bit complexity depends on how the inputs are represented.
+
+\paragraph{How to use the bracket.}
+At an evidence threshold $c$, $\lo(r,j)\ge c$ certifies that the exact entry reaches $c$, and $\up(r,j)<c$ certifies that it does not. When $\lo(r,j)<c\le\up(r,j)$ the bracket leaves the decision open; one can rerun with a smaller $\ep$ or scan the cells exactly. The guarantee is simultaneous over $j$ and holds for every input. Inference that uses $\lo$ in place of $D$ keeps the guarantee of the exact matrix: if $I_0$ is the set of true nulls and $j=|R_r\setminus I_0|<r$, then $\lo(r,j)\le D(r,j)\le F((e_i)_{i\in I_0})$, the domination used by Vovk and Wang. The upper bound alone carries no such guarantee. Geometric grouping of an index range is a classical device in approximation algorithms \cite{ibarrakim,halman}. What is specific here is that nested numerators and known binomial denominators give a relative guarantee independent of the input scale, and that the sum \eqref{eq:amort} keeps the total work linear in $K$ for a fixed order and accuracy.
+
+\section{Which weights allow exact monotone search?}\label{sec:weights}
+This section identifies the weights for which the fast searches are exact on every input. We first give sufficient conditions covering all pairs of columns, then a necessary and sufficient condition for neighbouring columns, and finally the sharp rule for three consecutive orders.
+
+Constants cancel from every column comparison. Write $[p,d]$ for a contiguous range of occupied positive orders. A positive sequence $(s_k)$ on that range is \emph{log-concave} if $s_k^2\ge s_{k-1}s_{k+1}$ at each interior index; when gaps are allowed, log-concavity includes the requirement of no internal zeros. The two normalisations in Theorem~\ref{thm:positive}, $k!w_k$ and $w_k/\binom{d+1}k$, are the ultra-log-concavity conditions of order infinity and of order $d+1$ \cite{liggett,pemantle}.
+
+\subsection{All column pairs}
+We use the degree-crossing results of \cite{ep}. Let $T$ be obtained from $S=(A,B)$ by inserting values that lie between the upper block $A$ and the lower block $B$, and put $\Delta_k=U_k(T)-U_k(S)$ for orders common to both lists.
+\begin{itemize}
+\item \emph{Strong crossing.} If $|A|\ge d-1$ and $|S|\ge d$, a positive $\Delta_k$ forces $\Delta_{k'}>0$ for all $k<k'\le d$ \cite[Theorem 3.2, contrapositive]{ep}. The same holds on strictly positive lists with no condition on $|A|$ \cite[Theorem 3.4]{ep}.
+\item \emph{Weak crossing.} On arbitrary nonnegative lists with $|S|\ge d$, a positive $\Delta_k$ forces $\Delta_{k+1}\ge0$ \cite[Lemma 3.6]{ep}. Moreover no positive difference precedes a negative one: add a common small $\delta>0$ to every entry, which keeps the insertion separated and a fixed positive $\Delta_k$ positive; strong crossing on the strictly positive lists \cite[Theorem 3.4]{ep} makes every later difference positive, and letting $\delta\downarrow0$ makes it nonnegative.
+\end{itemize}
+We also use an elementary observation. If a sequence $(\Delta_k)$ has no positive term before a negative term and $\sum_k w_k\Delta_k\le0$, then $\sum_k w_k\mu_k\Delta_k\le0$ for every nonnegative nonincreasing $(\mu_k)$. When both signs occur, subtract the multiplier at their boundary and note that each remaining product is nonpositive; the single-sign cases are immediate.
+
+\begin{theorem}[Sufficient weights for all column pairs]\label{thm:positive}
+Suppose the occupied positive orders form $[p,d]$.
+\begin{enumerate}
+\item If $k!w_k$ is log-concave, the tail-length array satisfies \eqref{eq:tm} for cores $a\ge d$.
+\item If $w_k/\binom{d+1}k$ is log-concave, the total-size array satisfies \eqref{eq:tm} on its whole long-list domain, including cores $a<d$. This condition implies the first.
+\end{enumerate}
+Each search then computes an exact row in $O(d^3K)$ arithmetic operations after sorting, with the separately scanned cells handled as in Section~\ref{sec:defs}.
+\end{theorem}
+\begin{proof}
+\emph{Tail-length array.} Let $S=(A_a,B_b)$ and $T=(A_a,B_{b'})$ with $b<b'$, of sizes $m<N$. Write $z$ for the largest value, which is added when the core grows to $a+1$, and $\Delta'_k$ for the new differences. Appending one value gives
+\begin{equation}
+ U_k(S,z)=\Bigl(1-\frac{k}{m+1}\Bigr)U_k(S)+\frac{kz}{m+1}U_{k-1}(S). \label{eq:app}
+\end{equation}
+Subtracting the same identity for $T$ and using $U_k(S)\le zU_{k-1}(S)$ gives
+\[
+ \Delta'_k\le \Bigl(1-\frac{k}{N+1}\Bigr)\Delta_k+\frac{kz}{N+1}\Delta_{k-1};
+\]
+the discarded term is $k(N-m)\bigl(U_k(S)-zU_{k-1}(S)\bigr)/((m+1)(N+1))\le0$. Assume $\sum w_k\Delta_k\le0$ and set $w_{d+1}=0$, $\Delta_0=0$. The multipliers $1-k/(N+1)$ decrease, so the observation above handles the first term. In the second term $\Delta_{p-1}\le0$, since otherwise strong crossing would make every supported difference positive. On the support the shifted multipliers $(k+1)w_{k+1}/w_k$ decrease by hypothesis, and the observation again gives a nonpositive sum. Hence $\sum w_k\Delta'_k\le0$; iterating over cores gives the first claim.
+
+\emph{Total-size array.} Fix defined columns $m<m'$ in consecutive cores. Let $S=(A_a,B_{m-a-1})$ and $T=(A_a,B_{m'-a-1})$. The old candidates are $(S,x)$ and $(T,y)$, where $x\le y$ are the last tail values added; the new candidates are $(S,z)$ and $(T,z)$ with $z\ge y$. Define the affine function $f(t)=F(T,t)-F(S,t)=f_0+f_1t$. If the old right column wins, coordinatewise monotonicity gives $f(y)\le0$. Put $\Delta_k=U_k(T,0)-U_k(S,0)$; these lists again differ by a separated insertion, and $f_0=\sum w_k\Delta_k$. Direct expansion gives
+\begin{equation}
+ f_1=\sum_{k=0}^{d-1}(k+1)w_{k+1}
+ \left[\frac{U_k(T,0)}{m'-k}-\frac{U_k(S,0)}{m-k}\right]
+ \le\sum_{k=0}^{d-1}\frac{(k+1)w_{k+1}}{m'-k}\Delta_k .
+ \label{eq:slope}
+\end{equation}
+Suppose $y>0$ and $f_1>0$. Then $f_0<0$, so by weak crossing $\Delta_{p-1}\le0$, since a later supported term must be negative. On the support the multiplier in \eqref{eq:slope} is
+\[
+ \frac{(k+1)w_{k+1}}{(d+1-k)w_k}\cdot\frac{d+1-k}{m'-k},
+\]
+and both factors decrease weakly, the first by hypothesis and the second because $m'\ge d+1$. The observation gives $f_1\le0$, a contradiction. If $y=0$, every inserted value is zero, the unnormalised polynomials of the two lists agree, and comparing the coefficients of $t$ gives $f_1\le0$ directly. Hence $f(z)\le f(y)\le0$. The cores for which two given columns are both defined form an interval, so iterating and applying the placeholder completion of \cite[Lemma 4.3]{ep} proves the second claim. Multiplying the first factor by $d+1-k$ shows that the second condition implies the first. Each cell costs $O(d^2)$ operations by the convolution in the proof of Theorem~\ref{thm:approx}.
+\end{proof}
+
+\begin{corollary}[Two positive orders, and bounded-factor monotone selection]\label{cor:classification}
+For a mixture supported on exactly two positive orders, both arrays are totally monotone on every input if and only if the orders are adjacent. For any finite set of positive orders, some monotone selector of defined columns achieves a finite multiplicative error factor on every input if and only if the set is contiguous. The factor may depend on the mixture, and short cells receive their usual separate scan.
+\end{corollary}
+\begin{proof}
+An internal gap rules out every finite factor by Theorem~\ref{thm:gap}. Two adjacent positive orders satisfy both conditions of Theorem~\ref{thm:positive}. For a contiguous support $[p,d]$, let $\omega_k=\binom{d+1}{k}$ on the support and zero at the other positive orders. Rescale so that $w_k\le \omega_k\le Cw_k$ for every positive order, for some finite $C\ge1$, and give both mixtures the same constant. Then $F_w\le F_\omega\le CF_w$ pointwise, including on short lists. Select the rightmost exact minima of $F_\omega$, which SMAWK finds by Theorem~\ref{thm:positive}, and evaluate $F_w$ there. For a selected minimiser $X$ and any competitor $Y$, $F_w(X)\le F_\omega(X)\le F_\omega(Y)\le CF_w(Y)$. Direct scans and regularisation preserve the bound. Only the column choices of $F_\omega$ are used, so its weights need no statistical normalisation.
+\end{proof}
+
+The same construction gives a usable bracket at the cost of an exact fast search.
+\begin{corollary}[A proxy bracket for contiguous mixtures]\label{cor:proxy}
+In the setting of the proof of Corollary~\ref{cor:classification}, let $D_\omega(r,j)$ be the exact entry for $F_\omega$, computed by SMAWK, and let $X$ be the attaining set. Then
+\[
+ D_\omega(r,j)/C\;\le\; D(r,j)\;\le\; F_w(X)\;\le\; D_\omega(r,j)=C\cdot\bigl(D_\omega(r,j)/C\bigr).
+\]
+\end{corollary}
+\begin{proof}
+For every eligible $Y$, $F_w(Y)\ge F_\omega(Y)/C\ge D_\omega(r,j)/C$, which gives the first inequality. The second holds because $X$ is eligible, and the third because $F_w\le F_\omega$.
+\end{proof}
+The lower end $D_\omega(r,j)/C$ keeps the statistical guarantee in the same way as $\lo$ in Section~\ref{sec:approx}; the reported value $F_w(X)$ on its own does not, since it can exceed $D(r,j)$. The width $C$ is fixed by the weights and cannot be refined, so the certified algorithm of Theorem~\ref{thm:approx} is preferable when a tight bracket is needed.
+
+\subsection{A necessary condition and an exact test for neighbouring columns}
+Call a column comparison \emph{local} when the two column indices differ by one. Persistence of every local comparison is weaker than \eqref{eq:tm}, which concerns every pair of columns, but it is necessary for it. The next theorem characterises it through the size-biased weights $v_k=kw_k$.
+
+\begin{theorem}[Local classification]\label{thm:local}
+Put $v_k=kw_k$ for $k\ge1$. For each indexing, local comparisons persist on every input if and only if $(v_k)$ has contiguous positive support and is log-concave there.
+\end{theorem}
+\begin{proof}
+\emph{Sufficiency.} For a list $S$ of size $m\ge d$ define
+\[
+ W(S)=\sum_{k=p}^d v_k U_{k-1}(S),\qquad
+ \theta(S)=\frac{\sum_{k=p}^d v_k U_k(S)}{W(S)}
+ \quad\text{when }W(S)>0.
+\]
+By \eqref{eq:app}, appending a value $y$ to $S$ lowers or keeps the score exactly when $y\le\theta(S)$, if $W(S)>0$. If $W(S)=0$, then $S$ has fewer than $p-1$ positive entries and appending changes nothing.
+
+We show that $\theta$ is weakly increased by two operations: appending a common largest value $z$, and replacing an entry $x$ of $S=(S',x)$ by some $z\ge x$. First let all entries be positive. Appending $z$ multiplies $U_k$ by
+\[
+ \mu_k=1+\frac{k}{m+1}\left(z\frac{U_{k-1}(S)}{U_k(S)}-1\right),\qquad \mu_0=1.
+\]
+Newton's inequalities make $U_{k-1}/U_k$ weakly increasing in $k$, and the term in parentheses is nonnegative, so $\mu_k$ increases with $k$. Replacing $x$ by $z$ multiplies $E_k$, for $k\ge1$, by $(E_k(S')+zE_{k-1}(S'))/(E_k(S')+xE_{k-1}(S'))$, which also increases with $k$ because the ratios $E_k(S')/E_{k-1}(S')$ decrease (with $E_k(S')=0$ allowed at the top). Extend $v$ by zero at both ends. The numerator of $\theta$ has weights $v_kU_k$ and the denominator weights $v_{k+1}U_k$. Cross-multiplying the new and old quotients and pairing indices $i>k$ leaves a sum of terms $(v_iv_{k+1}-v_kv_{i+1})\,U_iU_k(\mu_i-\mu_k)$, each nonnegative by log-concavity, including at the ends of the support. For lists with zero entries and $W(S)>0$, apply this to a common positive shift and let the shift tend to zero: both operations keep $W$ positive, and $\theta$ is continuous there. So $\theta$ is weakly increased in all cases with $W(S)>0$, ties included.
+
+Now compare adjacent columns. In the tail-length array, the next tail value $y$ is the same in the next core, whose threshold can only be higher, so a comparison won by the longer candidate persists. In the total-size array, as the core grows the shorter candidate has its largest tail value $x$ replaced by $z\ge x$, and the marginal tail value changes from $y$ to $x\le y$; again the threshold rises while the marginal value falls. If $W(S)=0$ in the tail-length array, the incoming tail value must be zero, because a positive tail value forces all $a\ge d$ core entries to be positive; appending a zero can only lower the new score. In the total-size array, replacing $x>0$ keeps the number of positive entries and hence $W=0$, and when $x=0$ the new marginal value is itself zero. These cases complete the sufficiency proof.
+
+\emph{Necessity.} Write $v_0=v_{d+1}=0$. Consider cores of sizes $d$ and $d+1$ containing respectively $k$ and $k+1$ copies of a large value $x$ and, in both, $d-k$ copies of $t>0$. The tail consists of two further copies of $t$ and $n$ zeros. Let $S$ be a candidate with $\ell\in\{k,k+1\}$ copies of $x$, $s$ copies of $t$ and $n$ zeros, and $m=|S|$. By \eqref{eq:app}, the coefficient of $x^\ell$ in $(m+1)(F(S,t)-F(S))$ is
+\begin{equation}
+ \sum_{i=\ell}^d (t v_{i+1}-v_i)\,t^{i-\ell}
+         \binom{s}{i-\ell}\Big/\binom mi . \label{eq:dilute}
+\end{equation}
+For fixed $s,t$ its sign for large $n$ is that of the first nonzero summand, since $\binom mi^{-1}$ has order $m^{-i}$.
+
+If three successive weights are positive and $v_{k+1}^2<v_kv_{k+2}$, choose $v_{k+1}/v_{k+2}<t<v_k/v_{k+1}$. The first summand is negative at $\ell=k$ and positive at $\ell=k+1$. If instead there is an internal gap from $k$ to $h$, any $t>0$ works: the upper core starts with $-v_k$ at order $k$ and the lower core with $tv_h$ at order $h-1$, whose binomial numerator is positive because $s\ge d-k$. In both cases choose $n$ large and then $x$ large so that all required strict signs hold. Tail columns $n$ and $n+1$ then reverse. Total-size columns $d+n+1$ and $d+n+2$ reverse too: their upper core compares one and two added copies of $t$, the lower core zero and one, which changes $s$ in \eqref{eq:dilute} by one only.
+
+These alternatives cover every failure of the stated condition, and they force an actual error in a monotone selection. In both cores each successive zero strictly lowers the score, since the numerator at an occupied order is positive and unchanged. Choosing $n$ and $x$ to enforce the indicated sign at both successive insertions of $t$ in each core makes the unique optimal tail $n+2$ in the upper core and $n$ in the lower core; the optimal total sizes move left, from $d+n+2$ to $d+n+1$. For fixed $n,t$ every lower-core score has a positive coefficient of $x^{k+1}$, because an occupied order at least $k+1$ can be formed using the $d-k$ core entries $t$, while every upper-core score has degree at most $k$ in $x$. Taking $x$ larger if needed separates the two cores, so regularisation cannot hide the missed optimum at $j=0$ or $j=1$.
+\end{proof}
+
+\subsection{A sharp rule for three consecutive orders}
+For three consecutive orders the local condition of Theorem~\ref{thm:local} is also sufficient for all pairs of columns. For orders one to three the missing middle weight of Section~\ref{sec:examples} is the extreme case of this rule.
+\begin{theorem}[Three-order classification]\label{thm:triple}
+Let $p\ge1$, $w_p,w_{p+2}>0$ and $w_{p+1}\ge0$, with no other positive order. For either candidate array, total monotonicity on every finite nonnegative input holds if and only if
+\begin{equation}
+ (p+1)^2 w_{p+1}^2\ \ge\ p(p+2) w_p w_{p+2}. \label{eq:sharp}
+\end{equation}
+Equality is included. When \eqref{eq:sharp} holds both searches give exact rows with linear work.
+\end{theorem}
+Condition \eqref{eq:sharp} is exactly $v_{p+1}^2\ge v_pv_{p+2}$, so necessity follows from Theorem~\ref{thm:local}. For sufficiency a local comparison alone cannot justify SMAWK, which compares distant columns, so we need two further ingredients. The first is a bound on how much an order-$j$ average can fall when a block is inserted.
+
+\begin{lemma}[Products conditional on hitting an inserted block]\label{lem:hit}
+Let $T$ extend a list $S$ of length $m$ by $N-m>0$ entries, with all entries in $[0,z]$ and $z>0$; only the multisets matter. Put $\Delta_j=U_j(T)-U_j(S)$. If $1\le j<m$ and $\Delta_{j+1}\ge0$, then
+\[
+ -\Delta_j\le\frac{j(N-m)}{m+1}
+ \bigl(U_j(S)-U_{j+1}(S)/z\bigr).
+\]
+\end{lemma}
+\begin{proof}
+Scale all entries by $1/z$. A uniform random $k$-subset of $T$ hits the new entries with probability $P_k\le k(N-m)/N$. Let $\pi_k$ be its expected product conditional on a hit; we show $\pi_{j+1}\le\pi_j$. Conditional on a hit, the number $I_k$ of new entries has mass proportional to $\binom{N-m}{i}\binom m{k-i}$ on $i\ge1$. The ratio of the masses for $k+1$ and $k$ on their common support is proportional to $(m-k+i)/(k+1-i)$, which increases with $i$, and both ends of the support move weakly right. Hence $I_{k+1}$ dominates $I_k$ stochastically, the mass difference changing sign once. The same argument for the number of old entries, now truncated above at $k-1$ or $k$, shows that $k+1-I_{k+1}$ dominates $k-I_k$. Thus $I_k\le_{\rm st} I_{k+1}\le_{\rm st} I_k+1$, and a common uniform quantile couples the counts so that they differ by zero or one. Taking prefixes of shared uniform random orderings within the old and the new entries makes the conditional subsets nested. Since every rescaled entry lies in $[0,1]$, products decrease under inclusion, so $\pi_{j+1}\le\pi_j$. This is a routine likelihood-ratio coupling in the spirit of \cite{efron}.
+
+On a miss the expected product is $U_k(S)$. Since $\Delta_{j+1}\ge0$ and $U_{j+1}(T)$ is a mixture of $U_{j+1}(S)$ and $\pi_{j+1}$, we get $\pi_{j+1}\ge U_{j+1}(S)$, hence $\pi_j\ge U_{j+1}(S)$. The decomposition $U_j(T)=(1-P_j)U_j(S)+P_j\pi_j$ then gives $-\Delta_j\le P_j(U_j(S)-U_{j+1}(S))$. Use $P_j\le j(N-m)/N\le j(N-m)/(m+1)$ and rescale.
+\end{proof}
+
+\begin{proof}[Proof of sufficiency in Theorem~\ref{thm:triple}]
+\emph{Tail-length array.} Use $S,T,m,N,z,\Delta$ from the proof of Theorem~\ref{thm:positive}; the case $z=0$ is immediate. Suppose $\sum w_k\Delta_k\le0$. Then $\Delta_{p-1}\le0$ and $\Delta_p\le0$ by strong crossing (the rectangular domain has $a\ge d$). In the exact append difference the part with multipliers $1-k/(N+1)$ is nonpositive by the observation before Theorem~\ref{thm:positive}. After multiplying the remaining part by $N+1$ it equals
+\[
+ z\sum_{k=p}^{p+2} v_k\Delta_{k-1}
+ -\frac{N-m}{m+1}\sum_{k=p}^{p+2} v_k\bigl(zU_{k-1}(S)-U_k(S)\bigr).
+\]
+Every summand of the second sum is nonnegative. If $\Delta_{p+1}\le0$, all terms of the first sum are nonpositive. Otherwise strong crossing gives $\Delta_{p+2}>0$, and $w_p\Delta_p+w_{p+1}\Delta_{p+1}\le-w_{p+2}\Delta_{p+2}<0$. Keep only the correction at $k=p+1$. By Lemma~\ref{lem:hit} with $j=p$ it is at least $-zv_{p+1}\Delta_p/p$, so the whole expression is at most
+\[
+ z\left[\Bigl(1+\frac1p\Bigr)v_{p+1}\Delta_p+v_{p+2}\Delta_{p+1}\right].
+\]
+Here $\Delta_p\le0<\Delta_{p+1}$ and $w_p\Delta_p+w_{p+1}\Delta_{p+1}<0$, so the bracket is nonpositive provided $(1+1/p)v_{p+1}/w_p\ge v_{p+2}/w_{p+1}$, which is exactly \eqref{eq:sharp}; note that \eqref{eq:sharp} forces $w_{p+1}>0$. Persistence follows.
+
+\emph{Total-size array.} Return to \eqref{eq:slope} with $m'>m$, and let $G_k$ denote the bracket there. A uniform $k$-subset of $(T,0)$ misses the inserted block with probability at least $1-k(m'-m)/m'$, so nonnegativity gives $\Delta_k\ge -k(m'-m)U_k(S,0)/m'$. For $k\ge1$ this sharpens the usual bound on $G_k$ when $\Delta_k<0$:
+\[
+ G_k=\frac{\Delta_k-\frac{m'-m}{m-k}U_k(S,0)}{m'-k}
+ \le \frac{1+m'/[k(m-k)]}{m'-k}\,\Delta_k.
+\]
+Assume $f_0=\sum w_k\Delta_k<0$. Weak crossing gives $\Delta_{p-1}\le0$ and $\Delta_p\le0$. If $\Delta_{p+1}\le0$, all three $G_k$ in $f_1$ are nonpositive. Otherwise $\Delta_{p+2}\ge0$, $\Delta_p<0$ and $w_p\Delta_p+w_{p+1}\Delta_{p+1}<0$. Use the sharpened bound at $p$ and the ordinary bound at $p+1$. The coefficient per unit of $w_p\Delta_p$ is at least the coefficient per unit of $w_{p+1}\Delta_{p+1}$, because
+\[
+ \frac{v_{p+1}}{w_p}\cdot\frac{1+m'/[p(m-p)]}{m'-p}
+ \ \ge\ \frac{v_{p+2}}{w_{p+1}(m'-p-1)} .
+\]
+Indeed, after applying $v_{p+1}^2\ge v_p v_{p+2}$ it suffices that $(m'-m+p)(m'-p-1)\ge(p+1)(m-p)$, and the difference of the two sides is exactly $m'(m'-m-1)\ge0$. So $f_1\le0$ whenever $f_0<0$. As in Theorem~\ref{thm:positive}, $f(y)\le0$ with $y>0$ then forces $f_1\le0$, the case $y=0$ follows directly, and the comparison persists for every pair of columns in both indexings.
+\end{proof}
+
+\begin{remark}[How the conditions compare]\label{rem:compare}
+For three consecutive orders, Theorem~\ref{thm:positive}(1) requires $(p+1)^2w_{p+1}^2\ge(p+1)(p+2)w_pw_{p+2}$ and Theorem~\ref{thm:positive}(2) requires $(p+1)^2w_{p+1}^2\ge\tfrac32(p+1)(p+2)w_pw_{p+2}$. Both are strictly stronger than \eqref{eq:sharp}. So Theorem~\ref{thm:triple} enlarges the safe region for three orders, and the chain of conditions is: binomial log-concavity $\Rightarrow$ factorial log-concavity $\Rightarrow$ log-concavity of $v$, the last being necessary.
+\end{remark}
+
+For orders one to three, \eqref{eq:sharp} reads $4w_2^2\ge3w_1w_3$; equal weights satisfy it. Keeping the ratio of the first- and third-order weights of Section~\ref{sec:examples}, the family
+\[
+ F_\eta=(1-\eta)(5U_1+2U_3)/7+\eta U_2,\qquad 0\le\eta\le1,
+\]
+admits the two exact searches if and only if $\eta\ge\sqrt{30}/(14+\sqrt{30})\approx0.281212$. Equivalently, $(5U_1+tU_2+2U_3)/(7+t)$ is safe exactly when $t\ge\sqrt{30}/2$: $t=2$ fails and $t=3$ suffices. The weights must be chosen before the data are seen; changing the merger after noticing a search error would change the inferential question.
+
+\begin{figure}[ht]
+\centering\includegraphics[width=.60\linewidth,height=44mm,keepaspectratio]{weight-boundary.pdf}
+\caption{Weights summing to one on orders one, two and three. The upper region and its curved boundary satisfy $4w_2^2\ge3w_1w_3$, and there both fast searches are exact. Below the curve there are inputs on which column comparisons reverse. The dotted line keeps $w_1:w_3=5:2$ and crosses the boundary at $w_2\approx0.281212$.}\label{fig:boundary}
+\end{figure}
+
+\paragraph{Four or more orders.}
+For contiguous supports of width four or more, log-concavity of $v$ is necessary (Theorem~\ref{thm:local}) and the conditions of Theorem~\ref{thm:positive} are sufficient, but there is a gap between them. The proof of Theorem~\ref{thm:triple} does not extend directly: with a longer support the sign change in $(\Delta_k)$ can occur at several places, and one application of Lemma~\ref{lem:hit} no longer controls every term. An exploratory search in the supplement found no failure at widths four to six (Section~\ref{sec:checks}), so we state the natural conjecture.
+\begin{conjecture}\label{conj:wide}
+For every contiguous set of positive orders, both candidate arrays are totally monotone on every input if and only if $v_k=kw_k$ is log-concave.
+\end{conjecture}
+
+\section{Why an overstated entry matters statistically}\label{sec:stats}
+This section shows that the errors of Section~\ref{sec:examples} are not only numerical: an overstated entry can break the guarantee that makes the discovery matrix valid, and, within the class of reports specified in Proposition~\ref{thm:valid}, only reports that never exceed the exact matrix are safe in every sequential model.
+
+\paragraph{A sequential model in which the fast search loses validity.}
+Consider four independent true-null e-values $X_1,\ldots,X_4$, where $X_i$ equals $g_i$ with probability $1/g_i$ and zero otherwise, with $(g_i)=(23,21,2,2)$. Each has mean one, so independence gives $\mathbb E F(X_1,\ldots,X_4)=1$. Let $\mathcal A$ be the outcome $(23,21,0,0)$, of probability $1/1932$. Two false-null e-values are observed last; each equals 1 on $\mathcal A$ and $10^6$ otherwise. This is a sequential model: each true-null e-value has conditional expectation one given its past, and the two false nulls impose no constraint. (If a model specifying their own nulls is preferred, add a second law under which all six e-values are identically zero and the last two hypotheses are true.)
+
+Report the entry at $(r,j)=(2,0)$ when both final e-values equal 1, and at $(6,2)$ otherwise. In each case $j$ equals the actual number of false nulls among the top $r$. On $\mathcal A$ the exact entry is the true-null merger $55/7$. Off $\mathcal A$, the four true nulls form an eligible set, and every competing set that includes a false-null e-value has merger at least $5\cdot10^6/42$, above any score of the four true nulls (whose merger is at most $1114/7$). For $r=6$ there is no tail and each core has one defined column, so the exact entry and the fast search both equal the true-null merger off $\mathcal A$. The value $Z$ reported by the fast total-size search therefore has
+\begin{equation}
+ \mathbb E Z=1+\frac{1}{1932}\left(\frac{418}{21}-\frac{55}{7}\right)
+ =\frac{1775}{1764}>1 . \label{eq:law}
+\end{equation}
+So no e-variable can dominate these reported true-count entries pointwise, and the e-value guarantee fails in this model. The false-null e-values may depend on earlier observations, as the sequential model allows.
+
+For a concrete test, take an independent uniform $V$ on $[0,1]$ and reject when $V\le\alpha Z$. At $\alpha=7/1114$, the reciprocal of the largest possible $Z$, the rejection probability under this model is $\alpha\cdot1775/1764>\alpha$; this is the randomised Markov conversion of Ramdas and Manole \cite{ramdas}. For the ordinary deterministic rule the 16-atom distribution gives $\sup_{u>0} u\Pr(Z\ge u)=215/644<1$, so that rule has no excess size in this example. The example establishes neither how often numerical failures occur in applications nor a general size inflation for deterministic thresholds.
+
+\paragraph{Only reports below the exact matrix are always valid.}
+The next result shows that the exact matrix is the largest report, within a natural class, that keeps the expectation guarantee in every sequential model.
+\begin{proposition}[When an overestimate can invalidate simultaneous evidence]\label{thm:valid}
+Fix a mixture with $\sum_k w_k=1$. Let a measurable deterministic procedure on finite ranked observations report nonnegative values $G(r,j)$ that are nonincreasing in $j$ and agree with $D$ on the last row $r=K$. Consider all sequential models, allowing the order of acquisition to be chosen independently of the labels used to break ties in the ranking; in particular true-null e-values may come first and false-null e-values may depend on them. Then $\mathbb E\,G(r,\tau_r)\le1$ in all these models, for every measurable data-selected row $r$ with $\tau_r=|R_r\setminus I_0|<r$ almost surely, if and only if $G(r,j)\le D(r,j)$ for all finite inputs and all $j<r$.
+\end{proposition}
+\begin{proof}
+Pointwise domination suffices by \eqref{eq:discovery}. Conversely, take an input with $G(r,j)>D(r,j)$, a set $S$ attaining the minimum in \eqref{eq:discovery}, and declare $S$ the set of true nulls; then $\tau_r\le j$. Generate each true-null e-value independently with mean one and positive mass at its witness value $x_i$: for $x_i>1$ use $x_i$ and $0$ with probabilities $1/x_i$ and $1-1/x_i$; for $x_i<1$ use $x_i$ and $2-x_i$ with equal probabilities; for $x_i=1$ use the constant. Let $\mathcal A$ be the positive-probability event that all true-null e-values match the witness. On $\mathcal A$ give the false-null e-values their witness values and select row $r$; then $G(r,\tau_r)\ge G(r,j)>F(S)$, writing $F(S)$ for the merger of the realised true-null e-values, and the ties are ordered by index as in the witness. Off $\mathcal A$, give every false-null e-value a common value $\beta\ge1$ at least as large as any possible true-null value and select row $K$.
+
+Off $\mathcal A$, every eligible set for $j=K-|S|$ has at least $|S|$ elements, and at each size a minimiser consists of all true-null e-values completed by copies of $\beta$. Appending a maximum $\beta\ge1$ does not decrease any product average: on a short list the product is multiplied by $\beta$, and on a long list \eqref{eq:app} applies with $\beta U_{k-1}\ge U_k$. Hence $D(K,K-|S|)=F(S)$, and $G$ agrees there. The selected value dominates $F(S)$ everywhere and strictly exceeds it on $\mathcal A$, while independence and mean one give $\mathbb E F(S)=1$, including for components evaluated by the short-list rule. So the expectation bound fails. The event used to select the row depends only on the observed values of the fixed labelled coordinates in $S$.
+\end{proof}
+The assumptions do real work. Without exactness on the last row, a constant report of one satisfies every expectation bound. With $\sum_kw_k<1$ there is slack: the unused weight could be added to earlier rows without losing validity, so the converse needs the normalisation. Closed-testing admissibility for fixed-level false-discovery-proportion control has a different and more general decision-theoretic formulation \cite{goeman}; here the question is only whether a computational overestimate can be embedded in a model that breaks the e-value guarantee.
+
+\section{Computational checks and a worked example}\label{sec:checks}
+This section summarises the exact computations that support the paper; the programs, recorded outputs and replay instructions are in the supplement.
+
+\paragraph{Exact checks.}
+All programs use the Python standard library and, except for the exploratory search described below, exact rational arithmetic. The two examples of Section~\ref{sec:examples} are checked against direct enumeration of all eligible subsets, and the fast searches are run with the released SMAWK routine of \cite{ep}. A separate program written from the definitions alone recomputes $D(2,0)=55/7$ by enumerating subsets, runs its own textbook SMAWK and obtains $418/21$, and repeats this for the ten-value example. For three-order mixtures, sorted inputs of sizes 6 and 8 over $\{0,1,3,11\}$ give 28,164 tail-length and 48,156 total-size comparisons of arbitrary column pairs in consecutive cores, all consistent with Theorem~\ref{thm:triple}. The independent program adds 1,500 random and structured three-order instances satisfying \eqref{eq:sharp}, with no violation of total monotonicity in either array, and finds violations in both arrays for weights below the boundary. For gapped mixtures it finds wrong fast-search entries on random inputs, and for the family in the proof of Theorem~\ref{thm:gap} it computes the smallest error over all monotone column choices: for orders one and three it rises from 1 at $K=111$ to $2.39$ at $K=2{,}747$, and for orders one and four to $7.84$ at $K=17{,}155$, consistent with the exponents $1/4$ and $2/5$. The certified algorithm is compared with an all-subsets oracle on 1,512 rows (4,536 entries) and with a full grid on 48 larger rows. For Conjecture~\ref{conj:wide}, an exploratory floating-point search with exact rational confirmation of candidates looked for failures of tail-length persistence (it does not test the total-size array) over orders up to six with log-concave $v$, including geometric $v$, where log-concavity holds with equality. In 20,000 hill-climbing runs it found none, while the same search found failures in 38, 9 and 10 of 300 runs for a gapped mixture, three orders at half the boundary, and four orders with $v$ not log-concave. This is evidence, not proof. These are finite checks; the general claims rest on the proofs.
+
+\paragraph{A worked statistical example.}
+We generated 256 independent streams of 16 Bernoulli observations, with null success probability $1/4$ in 192 streams and alternative probability $1/2$ in 64. A stream with $s$ successes contributes its likelihood ratio $2^s(2/3)^{16-s}$, an e-value under its null. With $r=128$ and $F=(5U_1+2U_3)/7$, Table~\ref{tab:demo} gives one seeded realisation. For a threshold $c$, the certified number of discoveries among the top $r$ is the first $j$ at which the row falls below $c$ (or $r$ if it never does). At $c=20$ even the widest bracket fixes the count at 11. At $c=10$ the bracket at $\ep=0.1$ certifies 13 discoveries and leaves open whether the exact matrix would certify a fourteenth; exhaustive evaluation of all 16,512 candidate cells gives 13. These are counts on one draw; they do not estimate power.
+\begin{table}[ht]\centering
+\caption{Certified discovery-count intervals in the Bernoulli example. Exhaustive evaluation gives 13, 11 and 4 at thresholds 10, 20 and 100.}\label{tab:demo}
+\begin{tabular}{@{}rrrrr@{}}\toprule
+$\ep$ & Blocks & $c=10$ & $c=20$ & $c=100$\\\midrule
+0.05 & 7,539 & $[13,13]$ & $[11,11]$ & $[4,4]$\\
+0.10 & 4,468 & $[13,14]$ & $[11,11]$ & $[4,4]$\\
+0.50 & 1,289 & $[13,15]$ & $[11,11]$ & $[4,4]$\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Cost of the reference implementation.}
+At $r=K/2$, $d=3$ and $\ep=0.1$, on a deterministic rational sequence, the certified method used 1,941, 4,468 and 9,806 blocks at $K=128$, 256 and 512, while the exhaustive incremental scan visited 4,160, 16,512 and 65,792 cells. In one recorded run on a single core, the scan was faster at $K=128$, and at $K=512$ the median times were about 0.68 seconds for the scan and 0.30 seconds for the certificate. These timings describe one implementation, tolerance and rank proportion; the operation bound does not predict a machine-independent crossover.
+
+\section{Related work and open questions}\label{sec:open}
+This section places the results in context and lists what remains open.
+
+\paragraph{Related work.}
+Vovk and Wang introduced the discovery matrix, the product-average mergers and their conventions, and the reduction to cores and tails \cite{vw23,vw24}; the e-value framework and the validity of mergers are developed in \cite{vw21}. Simultaneous true-discovery bounds by closed testing go back to Goeman and Solari \cite{goemansolari,goeman19}, and e-value methods for false discovery rate control include e-BH and its closed-testing improvement \cite{wangramdas,xu25}. Hartog and Lei use monotone tail indices for an e-value Holm procedure \cite{hartog}, and Dubey and Huo give a conservative shortcut for a different sequential multiple-testing problem \cite{dubey}. The 1 December paper \cite{ep} supplies the degree-crossing results, the single-order algorithms and the adjacent-order theorem used here. Total monotonicity and SMAWK come from \cite{smawk}; partial and generalised arrays are treated by Klawe and Kleitman \cite{klawe}, and Monge-type properties are surveyed in \cite{burkard}. Ultra-log-concavity \cite{liggett,pemantle}, monotone likelihood-ratio couplings \cite{efron} and geometric grouping for approximation \cite{ibarrakim,halman} are classical; Lemma~\ref{lem:hit} and Theorem~\ref{thm:approx} use them in the specific form needed here. We did not find the coefficient rule \eqref{eq:sharp}, the lower bound for monotone column choices, or the relative certificate for discovery matrices in the literature we searched; specialist correction is welcome.
+
+\paragraph{Open questions.}
+Conjecture~\ref{conj:wide} would complete the classification for contiguous mixtures. Theorem~\ref{thm:gap} gives only a lower bound for monotone column choices; the optimal growth of their error is not known, and no upper bound on that error is proved here. The complexity of exact row computation by unrestricted algorithms for gapped mixtures is also open: the certified algorithm avoids the question by giving up exactness, and at very fine accuracy it may inspect the whole grid.
+
+\section*{Data, code and authorship}
+The supplement contains the \LaTeX{} source, the figure script, the programs and their recorded outputs, a replay script, and the source text of \cite{ep}. All programs use only the Python standard library; all but the exploratory search use exact rational arithmetic. The text is released under CC0 and the code under the MIT licence. Author: Anonymous. AI assistance was used to develop the results, proofs, programs and text; the work received internal AI-assisted review and adversarial proof audit, which are not external peer review.
+
+\begin{thebibliography}{99}\small
+\bibitem{smawk} Aggarwal, A., Klawe, M. M., Moran, S., Shor, P., \& Wilber, R. (1987). Geometric applications of a matrix-searching algorithm. \emph{Algorithmica, 2}, 195--208. \url{https://doi.org/10.1007/BF01840359}
+\bibitem{ep} Anonymous. (2026). \emph{Linear-time discovery-matrix rows for every fixed product order} (v0.1.0-candidate). Evidence Press. \url{https://doi.org/10.5281/zenodo.24727669}
+\bibitem{burkard} Burkard, R. E., Klinz, B., \& Rudolf, R. (1996). Perspectives of Monge properties in optimization. \emph{Discrete Applied Mathematics, 70}(2), 95--161. \url{https://doi.org/10.1016/0166-218X(95)00103-X}
+\bibitem{dubey} Dubey, P., \& Huo, X. (2026). \emph{Pooling sequential evidence across hypotheses: Rate-optimal multiple testing at a fixed horizon}. arXiv. \url{https://arxiv.org/abs/2609.27465}
+\bibitem{efron} Efron, B. (1965). Increasing properties of P\'olya frequency functions. \emph{Annals of Mathematical Statistics, 36}(1), 272--279. \url{https://doi.org/10.1214/aoms/1177700288}
+\bibitem{goeman} Goeman, J. J., Hemerik, J., \& Solari, A. (2021). Only closed testing procedures are admissible for controlling false discovery proportions. \emph{Annals of Statistics, 49}(2), 1218--1238. \url{https://doi.org/10.1214/20-AOS1999}
+\bibitem{goeman19} Goeman, J. J., Meijer, R. J., Krebs, T. J. P., \& Solari, A. (2019). Simultaneous control of all false discovery proportions in large-scale multiple hypothesis testing. \emph{Biometrika, 106}(4), 841--856. \url{https://doi.org/10.1093/biomet/asz041}
+\bibitem{goemansolari} Goeman, J. J., \& Solari, A. (2011). Multiple testing for exploratory research. \emph{Statistical Science, 26}(4), 584--597. \url{https://doi.org/10.1214/11-STS356}
+\bibitem{halman} Halman, N., Klabjan, D., Li, C.-L., Orlin, J., \& Simchi-Levi, D. (2014). Fully polynomial time approximation schemes for stochastic dynamic programs. \emph{SIAM Journal on Discrete Mathematics, 28}(4), 1725--1796. \url{https://doi.org/10.1137/130925153}
+\bibitem{hartog} Hartog, W., \& Lei, L. (2025). \emph{Family-wise error rate control with e-values}. arXiv. \url{https://arxiv.org/abs/2501.09015}
+\bibitem{ibarrakim} Ibarra, O. H., \& Kim, C. E. (1975). Fast approximation algorithms for the knapsack and sum of subset problems. \emph{Journal of the ACM, 22}(4), 463--468. \url{https://doi.org/10.1145/321906.321909}
+\bibitem{klawe} Klawe, M. M., \& Kleitman, D. J. (1990). An almost linear time algorithm for generalized matrix searching. \emph{SIAM Journal on Discrete Mathematics, 3}(1), 81--97. \url{https://doi.org/10.1137/0403009}
+\bibitem{liggett} Liggett, T. M. (1997). Ultra logconcave sequences and negative dependence. \emph{Journal of Combinatorial Theory, Series A, 79}(2), 315--325. \url{https://doi.org/10.1006/jcta.1997.2790}
+\bibitem{pemantle} Pemantle, R. (2000). Towards a theory of negative dependence. \emph{Journal of Mathematical Physics, 41}(3), 1371--1390. \url{https://doi.org/10.1063/1.533200}
+\bibitem{ramdas} Ramdas, A., \& Manole, T. (2026). Randomized and exchangeable improvements of Markov's, Chebyshev's and Chernoff's inequalities. \emph{Statistical Science, 41}(1), 121--142. \url{https://doi.org/10.1214/24-STS952}
+\bibitem{vw21} Vovk, V., \& Wang, R. (2021). E-values: Calibration, combination and applications. \emph{Annals of Statistics, 49}(3), 1736--1754. \url{https://doi.org/10.1214/20-AOS2020}
+\bibitem{vw23} Vovk, V., \& Wang, R. (2023). Confidence and discoveries with e-values. \emph{Statistical Science, 38}(2), 329--354. \url{https://doi.org/10.1214/22-STS874}
+\bibitem{vw24} Vovk, V., \& Wang, R. (2024). True and false discoveries with independent and sequential e-values. \emph{Canadian Journal of Statistics, 52}(4), e11833. \url{https://doi.org/10.1002/cjs.11833}
+\bibitem{wangramdas} Wang, R., \& Ramdas, A. (2022). False discovery rate control with e-values. \emph{Journal of the Royal Statistical Society Series B: Statistical Methodology, 84}(3), 822--852. \url{https://doi.org/10.1111/rssb.12489}
+\bibitem{xu25} Xu, Z., Fischer, L., \& Ramdas, A. (2025). \emph{Bringing closure to FDR control: Beating the e-Benjamini-Hochberg procedure}. arXiv. \url{https://arxiv.org/abs/2504.11759}
+\end{thebibliography}
+\end{document}

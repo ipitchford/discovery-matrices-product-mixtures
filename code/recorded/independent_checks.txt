@@ -1,0 +1,12 @@
+six-value example: exact D(2,0) = 55/7 ; total-size SMAWK returns 418/21 ; ratio 38/15
+ten-value example: exact D(4,0) = 2006/441 ; tail SMAWK 383/84 ; total-size SMAWK 2006/441
+core-tail reduction agrees with subset enumeration on 400 random entries
+three-order random test (instances, tail violations, total violations): {'pass': [1500, 0, 0], 'fail': [1500, 0, 13]}
+  p = 1 w_{p+1} below boundary: violation found {'tail': True, 'total': True}
+  p = 2 w_{p+1} below boundary: violation found {'tail': True, 'total': True}
+  p = 3 w_{p+1} below boundary: violation found {'tail': True, 'total': True}
+gapped mixtures, random rows: 600 entries; wrong entries {'tail': 0, 'total': 2} ; worst ratio 11.34035409035409
+  gap p=1 h=3: min-max ratio over nondecreasing choices: ['K=27:1.000', 'K=111:1.000', 'K=323:1.157', 'K=753:1.543', 'K=1515:1.963', 'K=2747:2.388'] ; empirical slope 0.337 vs proved exponent 0.250
+  gap p=1 h=4: min-max ratio over nondecreasing choices: ['K=45:1.000', 'K=275:1.549', 'K=1093:2.567', 'K=3255:3.966', 'K=7997:5.728', 'K=17155:7.841'] ; empirical slope 0.410 vs proved exponent 0.400
+  gap p=2 h=4: min-max ratio over nondecreasing choices: ['K=216:1.000', 'K=853:1.400', 'K=2299:2.261', 'K=4986:3.272', 'K=9407:4.408'] ; empirical slope 0.474 vs proved exponent 0.333
+ALL INDEPENDENT CHECKS PASSED

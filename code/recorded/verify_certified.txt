@@ -1,0 +1,11 @@
+All-subset oracle: 1512 rows, 4536 entries (repeated and zero inputs, short lists).
+Infinite-argument check: 12 rows.
+Additional 32 edge rows: constant-only, zero-only, ranks beyond K, finite and infinite inputs.
+Larger independent grid-oracle checks: 48 rows; 23 used fewer blocks than cells; 201 non-singleton entry brackets.
+K=256, r=128, epsilon=1/100: 16512 blocks / 16512 cells; j=64, lower=5.770478, exact=5.770478, upper=5.770478.
+K=256, r=128, epsilon=1/20: 7539 blocks / 16512 cells; j=64, lower=5.597045, exact=5.770478, upper=5.771286.
+K=256, r=128, epsilon=1/10: 4468 blocks / 16512 cells; j=64, lower=5.349779, exact=5.770478, upper=5.770478.
+K=256, r=128, epsilon=1/2: 1289 blocks / 16512 cells; j=64, lower=4.251948, exact=5.770478, upper=5.801352.
+K=256, r=128, epsilon=1: 806 blocks / 16512 cells; j=64, lower=3.651981, exact=5.770478, upper=5.792734.
+Every displayed interval and all 128 entries at each of these five tolerances were checked with exact arithmetic.
+PASS

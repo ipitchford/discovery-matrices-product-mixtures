@@ -1,0 +1,46 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it using these metadata."
+type: software
+title: "Product mixtures in discovery matrices for e-values"
+abstract: "Unrefereed research candidate. When the fast monotone search fails, which mixtures are safe, and a certified approximation with linear work per row. A study that tests many hypotheses can report, for its top-ranked findings, how many are real discoveries, with a guarantee that holds for every cut-off at once: Vovk and Wang's discovery matrix, built from e-values. Each entry is the weakest evidence over every set of hypotheses that might be the true nulls, combined by a merging function fixed in advance. A fixed mixture of product averages of several orders hedges between rewarding one very large e-value and rewarding several moderate ones. Computing a row exactly is expensive; the SMAWK matrix search gives the exact row with linear work when the candidate arrays are totally monotone. The 1 December 2026 Evidence Press release (DOI 10.5281/zenodo.24727669) proved this for every single order and for two adjacent orders, showed a failure for orders one and four, and left orders that differ by two open. (1) Orders one and three fail: for F = (5U_1 + 2U_3)/7 and the six e-values (23, 21, 1, 1, 0, 0) the fast total-size search reports 418/21 where the exact entry is 55/7; a one-parameter family makes the overstatement unbounded. (2) If a mixture skips any order between two positive orders, every procedure that chooses candidate columns monotonically, SMAWK included, can overstate an entry by a factor growing like a power of K (K^(1/4) for orders one and three; Theorem 4.1). (3) For three consecutive orders p, p+1, p+2 both fast searches are exact on every input exactly when (p+1)^2 w_{p+1}^2 >= p(p+2) w_p w_{p+2} (Theorem 6.5); for wider contiguous mixtures, sufficient conditions (Theorem 6.1), a condition that is necessary and sufficient for neighbouring columns (Theorem 6.4) and a cheap bracket (Corollary 6.3). (4) For every mixture of orders up to d, a certified algorithm returns lower and upper bounds within a factor 1 + eps for every entry of a row with O(d^3 K / eps) arithmetic operations per row; the lower bound keeps the statistical guarantee (Theorem 5.1). (5) In an explicit sequential model the fast search's reported value has expectation 1775/1764 > 1 (Section 7, Proposition 7.1). Scope: four or more contiguous orders are not fully classified (Conjecture 6.8, supported only by an exploratory search); the gap theorem bounds monotone column choices only, not every algorithm; costs count arithmetic operations; the timing comparison is one machine and one setting; e-value validity needs weights fixed in advance summing to at most one and independent or sequential e-values; the statistical example shows that a failure is possible, not how often it occurs. Unrefereed candidate."
+authors:
+  - name: "Anonymous"
+version: "0.1.0-candidate"
+date-released: "2026-12-03"
+doi: "10.5281/zenodo.24789614"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24789614"
+    description: "This version"
+  - type: doi
+    value: "10.5281/zenodo.24789613"
+    description: "All versions (concept DOI)"
+repository-code: "https://github.com/ipitchford/discovery-matrices-product-mixtures"
+url: "https://evidencepress.org/releases/discovery-matrices-product-mixtures/"
+license:
+  - CC0-1.0
+  - MIT
+license-url: "https://github.com/ipitchford/discovery-matrices-product-mixtures/blob/main/LICENSE.md"
+keywords:
+  - e-values
+  - discovery matrix
+  - multiple testing
+  - total monotonicity
+  - SMAWK
+references:
+  - type: article
+    title: "Linear-time discovery-matrix rows for every fixed product order"
+    authors:
+      - name: "Anonymous"
+    year: 2026
+    doi: "10.5281/zenodo.24727669"
+preferred-citation:
+  type: article
+  title: "Product mixtures in discovery matrices for e-values"
+  authors:
+    - name: "Anonymous"
+  year: 2026
+  doi: "10.5281/zenodo.24789614"
+  publisher:
+    name: "Zenodo"
+  notes: "Version 0.1.0-candidate; unrefereed"

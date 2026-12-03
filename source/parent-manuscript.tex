@@ -1,0 +1,489 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=27mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem,graphicx}
+\usepackage[dvipsnames]{xcolor}
+\definecolor{ink}{HTML}{35304D}
+\definecolor{accent}{HTML}{8A5436}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=accent]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}\newtheorem{remark}[theorem]{Remark}
+\newcommand{\es}{\sigma}
+\newcommand{\Us}{U}
+\newcommand{\DM}{\mathsf{D}}
+\newcommand{\Raw}{\mathsf{R}}
+\newcommand{\ord}{O}
+\newcommand{\un}{\mathbin{\uplus}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\title{\textbf{Linear-time discovery-matrix rows\\for every fixed product order}\\[0.5em]
+{\large A degree-crossing theorem for elementary symmetric means}}
+\author{Anonymous}
+\date{25 November 2026\\[0.3em] {\small DOI \href{https://doi.org/10.5281/zenodo.24727669}{10.5281/zenodo.24727669}}}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Vovk and Wang's discovery matrices report, simultaneously for every cut-off, how many of the most promising hypotheses in a large study are supported as real discoveries by e-values. When independent or sequential e-values are merged by averaging products of $n$ of them (the elementary symmetric mean $U_n$), the best known algorithm needs $O(K^2)$ operations per row for $K$ hypotheses, and Vovk and Wang asked whether $O(K)$ is possible. An earlier Evidence Press release answered this for $n=2$ and for mixtures of a constant, $U_1$ and $U_2$, and reduced every higher order to an unproved ``chord'' inequality for positive inputs. This follow-up settles every fixed order unconditionally, including inputs with zeros: a row costs $O(nK)$ arithmetic operations and the whole matrix $O(nK^2)$. The key result is a degree-crossing theorem: inserting values between the upper and lower parts of a list cannot lower the degree-$n$ elementary symmetric mean while raising the degree-$(n-1)$ mean, provided the upper part has at least $n-1$ entries, and this threshold is sharp. The proof differentiates a real-rooted polynomial to equalise list lengths and then compares two single-crossing vectors by level-preserving transfers. The theorem makes the candidate arrays totally monotone, so the classical SMAWK matrix search applies. We also show that the method extends to every mixture $c+\lambda U_{n-1}+\mu U_n$ of adjacent orders, and that it fails for the mixture $(9U_1+U_4)/10$: there the search returns a discovery-matrix entry that overstates the evidence. The chord inequality itself remains open. Exact implementations and independent subset-enumeration checks accompany the proofs.
+\end{abstract}
+\noindent\textbf{Keywords:} e-values; closed testing; discovery matrices; elementary symmetric means; total monotonicity; real-rooted polynomials; SMAWK.
+
+\section{Introduction}\label{sec:intro}
+This section explains the statistical problem, what was known, what this paper adds and how the paper is organised.
+
+\paragraph{The problem.} A study that tests many hypotheses at once (genes, advertising variants, arms of a trial) needs to say how many of its most promising findings are real. An \emph{e-value} is a nonnegative statistic whose expectation is at most one when its null hypothesis is true, so a large e-value is evidence against that null \cite{VW2023}. Vovk and Wang's \emph{discovery matrix} turns $K$ e-values into a triangular table \cite{VW2023,VW2024}. Sort the e-values in decreasing order. The entry in row $r$ and column $j$ measures the evidence for the claim ``more than $j$ of the top $r$ hypotheses are false nulls''. An entry of $100$ means that this claim fails only on an event of probability at most $1/100$, and the guarantee holds for all rows and columns simultaneously, even though the ranking is chosen after seeing the data.
+
+Each entry is a minimum, over exponentially many subsets of hypotheses, of a \emph{merging function} that combines the e-values in the subset into one e-value. When the e-values are independent or arrive sequentially, the average of all products of $n$ of them is again an e-value. This average is the $n$th elementary symmetric mean $U_n$. Products reward several moderately large e-values much more than plain averaging does, so $U_2,U_3,\dots$ give sharper matrices when many signals are present \cite{VW2024}.
+
+\paragraph{What was known.} Vovk and Wang reduced each row of the $U_n$ matrix to a two-parameter search costing $O(K^2)$ operations, so $O(K^3)$ for the matrix, and stated as an open problem whether a row can be computed in $O(K)$ for fixed $n>1$ \cite[Sections 7 and 9]{VW2024}. For $n=1$ (plain averaging) linear rows were already known \cite{VW2023}. An earlier Evidence Press release \cite{EP2026} settled the case $n=2$, and fixed mixtures $c+aU_1+bU_2$, with $O(K)$ rows. Its key step was an insertion inequality for $U_1$ and $U_2$ that makes the search array \emph{totally monotone}, so that the matrix-search algorithm SMAWK of Aggarwal, Klawe, Moran, Shor and Wilber \cite{SMAWK} finds all row minima with a linear number of evaluations. For orders $n\ge3$ that release proved only a conditional result. It reduced the required implication to a ``chord inequality'' (its Conjecture~8.1), supported it by exact evidence, and deduced $O(n^2K)$ rows for strictly positive inputs if the conjecture holds. Inputs with zeros were left open.
+
+\paragraph{What is new.} This paper removes the condition and the positivity assumption.
+\begin{itemize}[leftmargin=*]
+\item \emph{Every fixed order.} For every $n\ge1$ a row of the $U_n$ discovery matrix costs $O(nK)$ arithmetic operations and the whole matrix $O(nK^2)$, for all nonnegative inputs, zeros and infinite e-values included (Theorem~\ref{thm:main}). For fixed $n$ this is $O(K)$ per row, and the matrix bound matches the size of the output.
+\item \emph{A degree-crossing theorem} (Theorem~\ref{thm:crossing}). Inserting values between the upper and lower parts of a list cannot lower $U_n$ while raising $U_{n-1}$, if the upper part has at least $n-1$ entries. The size condition is sharp, and it can be dropped whenever $U_n$ of the original list is positive, in particular for strictly positive lists (Theorem~\ref{thm:crossingpos}). This is exactly the implication that the earlier release derived from its chord inequality. The chord inequality itself remains open (Section~\ref{sec:relation}).
+\item \emph{Mixtures.} The method extends to every mixture $c+\lambda U_{n-1}+\mu U_n$ of two adjacent orders (Theorem~\ref{thm:adjacent}), which contains the earlier release's mixtures as the case $n=2$. It does not extend to all mixtures. For $(9U_1+U_4)/10$ the search array is not totally monotone, and SMAWK returns an entry that overstates the evidence (Proposition~\ref{prop:counter}).
+\end{itemize}
+For $n=2$ the main theorem recovers the earlier release's result by a different proof. We recap that case rather than repeat it.
+
+\paragraph{Roadmap.} Section~\ref{sec:setting} fixes notation, recalls the discovery matrix and its reduction to a two-parameter search, and states the main theorem. Section~\ref{sec:crossing} proves the degree-crossing theorem. Section~\ref{sec:tm} shows that two candidate arrays are totally monotone and turns this into the algorithm. Section~\ref{sec:mixtures} treats mixtures. Section~\ref{sec:relation} explains the relation to the earlier release and the status of its conjecture. Section~\ref{sec:validity} confirms that the fast algorithm computes the statistical object of Vovk and Wang. Section~\ref{sec:checks} reports the computational checks, and Section~\ref{sec:scope} discusses related work and open questions.
+
+\section{Setting and main result}\label{sec:setting}
+This section defines the merging functions and the discovery matrix, recalls the reduction of each row to a two-parameter search, and states the main theorem.
+
+\paragraph{Lists and symmetric means.} All lists are finite lists of nonnegative reals, with repetitions allowed; order does not matter for symmetric functions. For lists $X$ and $Y$, $X\un Y$ is their concatenation (multiset union) and $|X|$ is the length. For $X=(x_1,\dots,x_m)$ and $0\le j\le m$,
+\begin{equation}\label{eq:means}
+ \es_j(X)=\sum_{\substack{I\subseteq\{1,\ldots,m\}\\|I|=j}}\prod_{i\in I}x_i,
+ \qquad \Us_j(X)=\frac{\es_j(X)}{\binom mj},
+\end{equation}
+with $\es_0=\Us_0=1$ and $\es_j=0$ for $j>m$. So $\es_j$ is the $j$th elementary symmetric polynomial and $\Us_j$, the \emph{elementary symmetric mean}, is the average product of $j$ entries drawn without replacement; $\Us_1$ is the arithmetic mean. The earlier release \cite{EP2026} writes $d$ for the degree; we write $n$, as the implementation does.
+
+\paragraph{The merging function.} For short lists Vovk and Wang use the product \cite[Equation~(5)]{VW2024}:
+\begin{equation}\label{eq:F}
+ F_n(X)=\begin{cases}
+ \Us_n(X),&|X|\ge n,\\
+ \prod_{x\in X}x,&1\le |X|<n.
+ \end{cases}
+\end{equation}
+If any entry is $+\infty$ we set $F_n(X)=+\infty$, even if another entry is zero; this is the canonical extension. For each fixed length, $F_n$ is symmetric and nondecreasing in every argument.
+
+\paragraph{The discovery matrix.} Let $e_1\ge\cdots\ge e_K\ge0$ be the sorted e-values and $R_r=\{1,\dots,r\}$ the indices of the $r$ largest. For $0\le j<r\le K$ the discovery matrix is \cite[Equations (6), (7), (9)]{VW2024}
+\begin{equation}\label{eq:D}
+ \DM_{r,j}=\min_{\substack{\varnothing\ne I\subseteq\{1,\ldots,K\}\\|R_r\setminus I|\le j}}F_n\bigl((e_i)_{i\in I}\bigr).
+\end{equation}
+The set $I$ plays the role of the true null hypotheses, so $|R_r\setminus I|$ counts true discoveries among the top $r$. Section~\ref{sec:validity} recalls why $\DM_{r,j}$ is a valid e-value bound for the claim ``more than $j$ of the top $r$ are discoveries''.
+
+\paragraph{Cores and tails.} Fix a row $r$ and put $q=K-r$. The \emph{core} $A_a$ holds the $a$ smallest e-values inside $R_r$ and the \emph{tail} $B_b$ the $b$ smallest outside it:
+\begin{equation}\label{eq:blocks}
+ A_a=(e_{r-a+1},\ldots,e_r)\ (1\le a\le r),
+ \qquad B_b=(e_{K-b+1},\ldots,e_K)\ (0\le b\le q),
+\end{equation}
+with $B_0$ empty. Every entry of a core is at least every entry of a tail. The \emph{raw row} and the row itself are
+\begin{equation}\label{eq:raw}
+ \Raw_{r,j}=\min_{0\le b\le q} F_n(A_{r-j}\un B_b),
+ \qquad \DM_{r,j}=\min_{0\le\ell\le j}\Raw_{r,\ell}.
+\end{equation}
+
+\begin{proposition}[reduction; Vovk and Wang \cite{VW2024}, and \cite{EP2026}, Proposition~3.1]\label{prop:reduction}
+For $0\le j<r$, $\Raw_{r,j}$ is the minimum of $F_n$ over subsets that omit exactly $j$ indices of $R_r$, and $\DM_{r,j}$ defined by \eqref{eq:raw} equals \eqref{eq:D}. This holds for every merging function that is symmetric and nondecreasing in each argument at each fixed length, and under the canonical infinity convention.
+\end{proposition}
+\begin{proof}
+Let $I$ contain $c=r-j$ indices of $R_r$ and $b$ indices outside it. The $k$th smallest selected value inside $R_r$ is at least the $k$th smallest entry of $A_c$, and similarly outside $R_r$ with $B_b$. Both lists have length $c+b$, so monotonicity gives $F_n((e_i)_{i\in I})\ge F_n(A_c\un B_b)$, with equality for the subset $\{j+1,\dots,r\}\cup\{K-b+1,\dots,K\}$. Minimising over $b$ gives the first claim, and allowing at most $j$ omissions gives the prefix minimum. No candidate is empty because $c\ge1$.
+\end{proof}
+
+The prefix minimum is needed: because of the short-list rule, the raw row need not be nonincreasing. For example, with $(e_1,e_2)=(\tfrac12,\tfrac12)$, $n=2$ and $r=2$, the raw row is $(\tfrac14,\tfrac12)$ and the row is $(\tfrac14,\tfrac14)$.
+
+\paragraph{Total monotonicity and SMAWK.} A matrix $M$ with ordered rows and columns is \emph{totally monotone} (for minima, rightmost ties) if, for rows $i<i'$ and columns $s<t$,
+\begin{equation}\label{eq:tmdef}
+ M(i,t)\le M(i,s)\quad\Longrightarrow\quad M(i',t)\le M(i',s).
+\end{equation}
+In words, once a later column is at least as good as an earlier one, it stays so in all later rows; consequently the rightmost minimising column never moves left as the row index increases, in every submatrix. For a totally monotone matrix with $p$ rows and $s$ columns whose entries can be evaluated on demand, SMAWK finds the rightmost minimum of every row with $O(p+s)$ evaluations and comparisons \cite{SMAWK}; the minima version with rightmost ties is described and tested in \cite[Section~2]{EP2026}.
+
+\begin{theorem}[main result]\label{thm:main}
+Let $n\ge1$. For sorted finite nonnegative inputs, the raw row $(\Raw_{r,j})_{j<r}$ and the row $(\DM_{r,j})_{j<r}$ can be computed, together with a minimising tail length for each finite raw entry, in $O(nK)$ arithmetic operations and comparisons and $O(nK)$ working storage. All $K$ rows cost $O(nK^2)$. For fixed $n$ a row costs $O(K)$ and the matrix $O(K^2)$, which matches the $K(K+1)/2$ entries of the output. One may replace $n$ by $\min(n,K)$, because for $n>K$ every list is short and $F_n=F_K$ on lists of length at most $K$. The same bounds hold for nonnegative inputs that include $+\infty$. Sorting, if needed, adds $O(K\log K)$ comparisons.
+\end{theorem}
+
+The bounds count arithmetic operations, not bit operations; exact rational inputs have growing bit length. Working storage excludes the output, which can be streamed row by row. The proof is completed in Section~\ref{sec:algorithm}.
+
+\section{A degree-crossing theorem}\label{sec:crossing}
+This section proves the inequality on which the algorithm rests: inserting middle values into a list cannot lower the degree-$n$ symmetric mean while raising the degree-$(n-1)$ mean. We first compare two lists of equal length, then reduce the general case to that one by differentiating a polynomial.
+
+\begin{definition}\label{def:separated}
+Lists $A,C,B$ are \emph{separated} if every entry of $A$ is at least every entry of $C$, and every entry of $C$ is at least every entry of $B$. We then write $S=A\un B$ and $T=A\un C\un B$, and call $A$ the upper block.
+\end{definition}
+
+\begin{theorem}[degree crossing]\label{thm:crossing}
+Let $A,C,B$ be separated, $a=|A|$ and $n\ge2$. If $a\ge n-1$ and $|S|\ge n$, then
+\begin{equation}\label{eq:crossing}
+ \Us_n(T)\le\Us_n(S)\quad\Longrightarrow\quad \Us_{n-1}(T)\le\Us_{n-1}(S).
+\end{equation}
+Moreover, $\Us_{n-1}(T)\ge\Us_{n-1}(S)$ implies $\Us_n(T)\ge\Us_n(S)$.
+\end{theorem}
+
+The direction matters: inserting middle values need not lower every mean. Take $A=(10,10,10)$, $C=(5,6)$ and $B=(0,0)$. For degrees $1,2,3$ the means of $S$ are $(6,30,100)$ and those of $T$ are $(\tfrac{41}7,\tfrac{220}7,\tfrac{1040}7)$, so the difference $\Us_k(T)-\Us_k(S)$ changes from negative to positive, as the theorem permits. For $n=2$ the contrapositive of \eqref{eq:crossing} reads ``if inserting values raises the mean, it raises $\Us_2$'', which is the central-insertion lemma of the earlier release \cite[Lemma~4.1]{EP2026}.
+
+\subsection{An equal-length comparison}
+We use the coefficient inequality
+\begin{equation}\label{eq:newton}
+ \es_j(X)^2\ge\es_{j-1}(X)\,\es_{j+1}(X)\qquad(j\ge1)
+\end{equation}
+for nonnegative lists, the unnormalised form of Newton's inequalities; Appendix~\ref{app:logconcavity} recalls a short proof. We also use the elementary fact that $\es_k$ is nondecreasing in each coordinate, with partial derivative $\es_{k-1}$ of the other coordinates.
+
+\begin{lemma}[one crossing of coordinates]\label{lem:equal}
+Let $x,y\in[0,\infty)^m$ and $0\le h\le m$ satisfy
+\[
+ y_i\le x_i\ (i\le h),\qquad y_i\ge x_i\ (i>h),\qquad y_1\ge y_2\ge\cdots\ge y_m .
+\]
+Let $1\le k\le m-1$, and suppose that one of the following holds:
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+\item $k\le h$ and $y_h>0$; or
+\item $x_i>0$ and $y_i>0$ for every $i\le k+1$.
+\end{enumerate}
+Then $\es_k(y)\ge\es_k(x)$ implies $\es_{k+1}(y)\ge\es_{k+1}(x)$, and $\es_k(y)>\es_k(x)$ implies $\es_{k+1}(y)>\es_{k+1}(x)$.
+\end{lemma}
+
+\begin{proof}
+Call coordinates $i\le h$ \emph{high} and $i>h$ \emph{low}. We move from $x$ to $y$, keeping $\es_k$ fixed for as long as possible. Start at $z=x$. A high coordinate is \emph{unfinished} if $z_i>y_i$ and a low one if $z_l<y_l$. Throughout, an unfinished high $i$ and an unfinished low $l$ satisfy
+\begin{equation}\label{eq:pairorder}
+ z_i\ge y_i\ge y_l\ge z_l,
+\end{equation}
+because high coordinates only decrease towards their targets, low ones only increase, and $y$ is sorted. We need a positivity fact, which holds at every stage and at every point $w$ with each $w_i$ between $y_i$ and the current $z_i$ (by the same argument).
+\emph{(P1)} The coordinates other than one high and one low coordinate contain at least $k-1$ strictly positive entries.
+\emph{(P2)} The coordinates other than one high coordinate contain at least $k-1$ strictly positive entries, and the coordinates other than one low coordinate contain at least $k$.
+Under (i), every high coordinate satisfies $z_i\ge y_i\ge y_h>0$, so at least $h\ge k$ high coordinates are positive, and removing one of them leaves at least $k-1$. Under (ii), each of the first $k+1$ coordinates stays between its positive starting and target values, so these $k+1$ coordinates stay positive, and removing one or two coordinates leaves at least $k$ or $k-1$ of them. If a set of coordinates contains at least $j$ positive entries, its elementary symmetric polynomials of degree at most $j$ are positive, being sums of nonnegative terms that include a positive one.
+
+\emph{Pair moves.} While both an unfinished high $i$ and an unfinished low $l$ exist, freeze the other coordinates and write $u=z_i$, $v=z_l$. Let $E_t$ be the elementary symmetric polynomials of the frozen coordinates and put $p=E_{k-2}$, $q=E_{k-1}$, $s=E_k$ (with $E_{-1}=0$). Then
+\[
+ \es_k(z)=p\,uv+q(u+v)+s,\qquad \es_{k+1}(z)=q\,uv+s(u+v)+E_{k+1}.
+\]
+If $k=1$, then $p=0$ and $\es_1$ depends on $u+v$ only. Keep $u+v$ fixed, decrease $u$ and increase $v$ until one reaches its target. By \eqref{eq:pairorder}, $u\ge v$ throughout, so $uv$ does not decrease and $\es_2$ does not decrease.
+
+If $k\ge2$, the frozen coordinates are all coordinates except one high and one low, so by (P1) they contain at least $k-1$ positive entries and $p,q>0$. On the level set $\es_k(z)=c$,
+\begin{equation}\label{eq:curve}
+ v(u)=\frac{c-qu-s}{pu+q},\qquad \frac{dv}{du}=-\frac{pv+q}{pu+q}<0 .
+\end{equation}
+Decrease $u$ from its current value $u_0$ along this curve. Since $v(u)$ is continuous and decreasing in $u$ on $[y_i,u_0]$, either $v$ reaches $y_l$ at some $u\ge y_i$, or $u$ reaches $y_i$ with $v\le y_l$; in both cases a coordinate finishes, and $u\ge y_i\ge y_l\ge v$ throughout. Hence
+\[
+ \frac{d(u+v)}{du}=\frac{p(u-v)}{pu+q}\ge0,
+\]
+so $u+v$ does not increase. Differentiating $\es_{k+1}$ along the level set, and using $d(uv)=-(q/p)\,d(u+v)$,
+\begin{equation}\label{eq:pairgain}
+ d\es_{k+1}=\Bigl(s-\frac{q^2}{p}\Bigr)d(u+v)\ge0,
+\end{equation}
+because $q^2\ge ps$ by \eqref{eq:newton} for the frozen coordinates and $d(u+v)\le0$.
+
+Each pair move finishes at least one coordinate, and a finished coordinate is never moved again, so there are at most $m-1$ pair moves. Throughout, $\es_k(z)=\es_k(x)$ and $\es_{k+1}(z)\ge\es_{k+1}(x)$.
+
+\emph{Exhaustion.} Suppose the low coordinates are all finished while some high coordinate $i$ is unfinished. Then $z\ge y$ coordinatewise with $z_i>y_i$, and by (P2) the partial derivative of $\es_k$ in coordinate $i$ is positive along the segment from $y$ to $z$, so
+\[
+ \es_k(x)=\es_k(z)>\es_k(y)\ge\es_k(x),
+\]
+a contradiction. Hence the high coordinates finish first (possibly together with the lows). Now raise the remaining low coordinates to their targets. This does not lower $\es_{k+1}$, so $\es_{k+1}(y)\ge\es_{k+1}(x)$; the same reasoning covers the cases in which one class of coordinates is empty or finished from the start. If $\es_k(y)>\es_k(x)$, at least one final low increase is needed, and along it the partial derivative of $\es_{k+1}$ is $\es_k$ of the other coordinates, which is positive by (P2). This gives the strict conclusion.
+\end{proof}
+
+\subsection{Changing the length by differentiation}
+For a list $T$ of length $N$, let $P_T(z)=\prod_{t\in T}(z+t)$. Its roots $-t$ are real. By Rolle's theorem, the roots of $P_T'$ are real, and if the roots of $P_T$ in decreasing magnitude are $t_1\ge\dots\ge t_N$, the $i$th root magnitude of $P_T'$ lies in $[t_{i+1},t_i]$ (a repeated root of $P_T$ is a root of $P_T'$ of one lower multiplicity). Applying this $d$ times shows that $P_T^{(d)}$ has $N-d$ real roots of magnitudes $\rho_1\ge\dots\ge\rho_{N-d}\ge0$ with
+\begin{equation}\label{eq:interlace}
+ t_i\ge\rho_i\ge t_{i+d}\qquad(1\le i\le N-d).
+\end{equation}
+Comparing coefficients of $z^{N-d-j}$,
+\begin{equation}\label{eq:coeff}
+ \frac{(N-d)!}{N!}P_T^{(d)}(z)=\prod_{i=1}^{N-d}(z+\rho_i),\qquad
+ \es_j(\rho)=\frac{(N-d)!\,(N-j)!}{N!\,(N-d-j)!}\,\es_j(T)=\binom{N-d}{j}\Us_j(T),
+\end{equation}
+for $0\le j\le N-d$. So the derivative roots form a list of length $N-d$ whose elementary symmetric \emph{means} coincide with those of $T$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:crossing}]
+If $C$ is empty there is nothing to prove. Let $m=|S|$, $d=|C|>0$ and $N=m+d=|T|$. If $\min A=0$, all entries of $B$ and $C$ are zero, so $\es_j(T)=\es_j(S)$ and $\binom Nj\ge\binom mj$; every mean weakly decreases. Then the hypothesis of \eqref{eq:crossing} always holds and so does its conclusion. For the final assertion, $\Us_{n-1}(T)\ge\Us_{n-1}(S)$ forces $\es_{n-1}(S)=0$, so both degree-$n$ means vanish.
+
+Assume $\min A>0$. Let $\rho$ be the derivative roots of $P_T^{(d)}$, a list of length $m$, and $s_1\ge\dots\ge s_m$ the sorted entries of $S$. Since $C$ sits between $A$ and $B$, the sorted entries of $T$ are $t_i=s_i$ for $i\le a$ and $t_{i+d}=s_i$ for $i>a$. By \eqref{eq:interlace},
+\[
+ \rho_i\le t_i=s_i\ (i\le a),\qquad \rho_i\ge t_{i+d}=s_i\ (i>a).
+\]
+By \eqref{eq:coeff}, $\es_a(\rho)=\binom ma\Us_a(T)>0$, since $T$ contains the $a$ positive entries of $A$; as $\rho$ is sorted, $\rho_a>0$. Apply Lemma~\ref{lem:equal}(i) with $x=s$, $y=\rho$, $h=a$ and $k=n-1$; the conditions $k\le h$ and $k\le m-1$ are $a\ge n-1$ and $m\ge n$, and $\rho$ is sorted. By \eqref{eq:coeff}, $\es_j(\rho)$ and $\es_j(s)$ are the same multiple $\binom mj$ of $\Us_j(T)$ and $\Us_j(S)$. The strict implication of the lemma therefore reads
+\[
+ \Us_{n-1}(T)>\Us_{n-1}(S)\ \Longrightarrow\ \Us_n(T)>\Us_n(S),
+\]
+whose contrapositive is \eqref{eq:crossing}. The weak implication of the lemma is the final assertion.
+\end{proof}
+
+\begin{theorem}[degree crossing when $\Us_n(S)>0$]\label{thm:crossingpos}
+Let $A,C,B$ be separated nonnegative lists, $n\ge2$, $|S|\ge n$ and $\Us_n(S)>0$; this holds in particular when all entries are strictly positive. Then \eqref{eq:crossing} and the final assertion of Theorem~\ref{thm:crossing} hold with no condition on $a=|A|$ (including $a=0$).
+\end{theorem}
+\begin{proof}
+If $C$ is empty there is nothing to prove, and if $a\ge n-1$ this is Theorem~\ref{thm:crossing}; let $a\le n-2$ and $d=|C|>0$. Since $\Us_n(S)>0$, the list $S$ has at least $n$ positive entries, so $s_1,\dots,s_n>0$. Interlacing \eqref{eq:interlace} and $n>a$ give $\rho_i\ge\rho_n\ge t_{n+d}=s_n>0$ for $i\le n$. With $x=s$, $y=\rho$, $h=a$ and $k=n-1\le m-1$, the coordinate comparison in the proof of Theorem~\ref{thm:crossing} holds, and hypothesis (ii) of Lemma~\ref{lem:equal} holds because the first $k+1=n$ coordinates of $s$ and $\rho$ are positive. The rest of that proof applies verbatim.
+\end{proof}
+
+\begin{remark}[the size condition is sharp]\label{rem:sharp}
+For nonnegative lists, $a\ge n-1$ cannot be weakened to $a\ge n-2$ when $n\ge3$. Take $A$ to be $n-2$ ones, $C=(1)$ and $B=(0,0)$. Then $|S|=n$, $\Us_n(T)=\Us_n(S)=0$, but $\Us_{n-1}(T)=\binom{n+1}{n-1}^{-1}>0=\Us_{n-1}(S)$. For $n=2$ the same family with $A$ empty shows that the upper block cannot be empty. By Theorem~\ref{thm:crossingpos}, every such counterexample has $\Us_n(S)=0$.
+\end{remark}
+
+\begin{lemma}[weak crossing without a size condition]\label{lem:weakcrossing}
+Let $A,C,B$ be separated nonnegative lists, $n\ge2$ and $|S|\ge n$. Then $\Us_{n-1}(T)>\Us_{n-1}(S)$ implies $\Us_n(T)\ge\Us_n(S)$.
+\end{lemma}
+\begin{proof}
+Add $\varepsilon>0$ to every entry; this keeps the blocks separated and makes all entries positive. The strict premise persists for small $\varepsilon$ by continuity, Theorem~\ref{thm:crossingpos} gives the strict conclusion for the shifted lists, and letting $\varepsilon\downarrow0$ gives the weak conclusion. Remark~\ref{rem:sharp} shows that strictness can be lost.
+\end{proof}
+
+\section{Total monotonicity and the algorithm}\label{sec:tm}
+This section shows that the candidate values $\Us_n(A_a\un B_b)$ form totally monotone arrays in two indexings, by tail length and by total length, and assembles the algorithm of Theorem~\ref{thm:main}. Throughout, $r$ is fixed, $q=K-r$ and the inputs are finite.
+
+\subsection{Appending a common largest value}
+For a list $X$ of length $N\ge k\ge1$ and a value $z$,
+\begin{equation}\label{eq:append}
+ \Us_k(X\un\{z\})=\frac{N+1-k}{N+1}\Us_k(X)+\frac{kz}{N+1}\Us_{k-1}(X),
+\end{equation}
+as one checks from $\es_k(X\un\{z\})=\es_k(X)+z\es_{k-1}(X)$. Let $S\subseteq T$ be lists of lengths $m\ge k$ and $N=m+d$, write $\delta_k=\Us_k(T)-\Us_k(S)$ and $\delta_k'=\Us_k(T\un\{z\})-\Us_k(S\un\{z\})$. Subtracting two instances of \eqref{eq:append} and rearranging,
+\begin{equation}\label{eq:appenddiff}
+ \delta_k'=\frac{N+1-k}{N+1}\,\delta_k+\frac{kz}{N+1}\,\delta_{k-1}
+ +\frac{kd}{(m+1)(N+1)}\bigl(\Us_k(S)-z\Us_{k-1}(S)\bigr).
+\end{equation}
+If $z\ge\max S$, the last term is nonpositive, because $\Us_k(S)\le z\,\Us_{k-1}(S)$: each $k$-subset product is at most $z$ times the product of any $(k-1)$-subset of it, and averaging gives the bound. Identity \eqref{eq:appenddiff} is an equivalent rearrangement of equation~(13) in Section~8 of \cite{EP2026}.
+
+\subsection{Columns indexed by tail length}
+For $n\le a\le r$ and $0\le b\le q$ let
+\begin{equation}\label{eq:matrix}
+ M(a,b)=\Us_n(A_a\un B_b).
+\end{equation}
+Rows have $a\ge n$, so no short list occurs.
+
+\begin{theorem}[persistence of column comparisons]\label{thm:tm}
+For $n\le a<a'\le r$ and $0\le b<c\le q$,
+\begin{equation}\label{eq:tm}
+ M(a,c)\le M(a,b)\quad\Longrightarrow\quad M(a',c)\le M(a',b),
+\end{equation}
+and the same holds with strict inequalities. Hence $M$ is totally monotone.
+\end{theorem}
+\begin{proof}
+It suffices to take $a'=a+1$ and iterate. Put $S=A_a\un B_b$ and $T=A_a\un B_c$; then $T$ is $S$ with the separated block $B_c\setminus B_b$ inserted between $A_a$ and $B_b$, $|S|\ge a\ge n$, and $A_{a+1}=A_a\un\{z\}$ with $z=e_{r-a}\ge\max T$. The premise is $\delta_n\le0$. For $n=1$, $\delta_0=0$; for $n\ge2$, Theorem~\ref{thm:crossing} (with $a\ge n>n-1$) gives $\delta_{n-1}\le0$. All three terms of \eqref{eq:appenddiff} with $k=n$ are then nonpositive, so $\delta_n'\le0$, which is \eqref{eq:tm} for $a'=a+1$. If $\delta_n<0$, the first term is negative, so $\delta_n'<0$. The new pair $(S\un\{z\},T\un\{z\})$ has the same form with $a+1$ in place of $a$, so induction gives the claim for every $a'>a$. Total monotonicity is \eqref{eq:tmdef}.
+\end{proof}
+
+For $n=2$ this is \cite[Corollary~5.2]{EP2026}. As there, total monotonicity does not make a row unimodal, so local search can fail; for $A_a=(10,10)$ and successive tails of $(\tfrac{51}{10},\tfrac{51}{10},0)$ the degree-two values are $100,\tfrac{100}3,\tfrac{101}3,\tfrac{33001}{1000}$.
+
+\subsection{Columns indexed by total length}
+Rows with $a<n$ are not covered by Theorem~\ref{thm:tm}. The rectangular method of Section~\ref{sec:algorithm} scans them directly at cost $O(n^2K)$ per row. To include every core size we index columns by the total length $m=a+b$ instead:
+\begin{equation}\label{eq:H}
+ H(a,m)=\Us_n(A_a\un B_{m-a}),\qquad \max(n,a)\le m\le a+q .
+\end{equation}
+
+\begin{theorem}[persistence for total-length columns]\label{thm:cardinality}
+Let $a<a'$ and $m<m'$, with all four entries $H(a,m),H(a,m'),H(a',m),H(a',m')$ defined. Then $H(a,m')\le H(a,m)$ implies $H(a',m')\le H(a',m)$, and the same holds with strict inequalities.
+\end{theorem}
+\begin{proof}
+Again take $a'=a+1$; the intermediate entries are defined because the domain in \eqref{eq:H} is an interval in $m$ whose endpoints increase with $a$. Since $H(a+1,m)$ is defined, $b=m-a\ge1$ and $c=m'-a>b$. Let $x$ and $y$ be the largest entries of $B_b$ and $B_c$, so $x\le y$, and put
+\[
+ R=A_a\un B_{b-1},\qquad V=A_a\un B_{c-1},\qquad |R|=m-1,\ |V|=m'-1.
+\]
+Then $V$ is $R$ with a separated block inserted between $A_a$ and $B_{b-1}$. The old candidates are $R\un\{x\}$ and $V\un\{y\}$; with $z=e_{r-a}\ge y$, the new ones are $R\un\{z\}$ and $V\un\{z\}$. For real $t$ define
+\[
+ f(t)=\Us_n(V\un\{t\})-\Us_n(R\un\{t\})=\varphi_0+\varphi_1 t,
+\]
+where
+\[
+ \varphi_0=\frac{\es_n(V)}{\binom{m'}n}-\frac{\es_n(R)}{\binom mn},\quad
+ \varphi_1=\frac{\es_{n-1}(V)}{\binom{m'}n}-\frac{\es_{n-1}(R)}{\binom mn}.
+\]
+Since $\Us_n(R\un\{x\})\le\Us_n(R\un\{y\})$, the premise gives $f(y)\le0$. We show $\varphi_1\le0$. For $n=1$, $\varphi_1=1/m'-1/m<0$. For $n\ge2$ suppose $\varphi_1>0$. Because $\binom{t}{n-1}/\binom tn=n/(t-n+1)$ and $m'>m$, the inequality $\varphi_1>0$ gives $\Us_{n-1}(V\un\{0\})>\Us_{n-1}(R\un\{0\})$. The lists $V\un\{0\}$ and $R\un\{0\}$ are again of the form $T$ and $S$ in Definition~\ref{def:separated}, with $|R\un\{0\}|=m\ge n$, so Lemma~\ref{lem:weakcrossing} gives $\Us_n(V\un\{0\})\ge\Us_n(R\un\{0\})$, that is, $\varphi_0\ge0$. If $y>0$, then $f(y)=\varphi_0+\varphi_1 y>0$, a contradiction. If $y=0$, every inserted entry is zero, so $\es_{n-1}(V)=\es_{n-1}(R)$ and $\varphi_1\le0$ directly, again a contradiction. Hence $\varphi_1\le0$, and $z\ge y$ gives $f(z)\le f(y)\le0$, which is the claim; a strict premise gives $f(y)<0$ and a strict conclusion.
+\end{proof}
+
+To run ordinary SMAWK, keep rows $a=\max(1,n-q),\dots,r$ (smaller cores have only short candidates) and columns $m=n,\dots,K$, and replace each undefined entry by a key compared lexicographically:
+\[
+ \widehat H(a,m)=
+ \begin{cases}
+ (0,H(a,m)),&\max(n,a)\le m\le a+q,\\
+ (1,-m),&m<a,\\
+ (2,m),&m>a+q.
+ \end{cases}
+\]
+Every kept row has a defined entry, which beats both kinds of placeholder.
+
+\begin{lemma}\label{lem:completion}
+The completed array $\widehat H$ is totally monotone.
+\end{lemma}
+\begin{proof}
+Let $a<a'$, $m<m'$ and $\widehat H(a,m')\le\widehat H(a,m)$. Placeholders of the third kind (``right-invalid'') are larger than every other key and increase with $m$, so $m'$ is not right-invalid in row $a$; since the upper limit $a+q$ increases with $a$, no column becomes right-invalid in a later row. If $m'$ is left-invalid ($m'<a$), so is $m$, both stay left-invalid in row $a'$, and $(1,-m')\le(1,-m)$ persists. If $m'$ is defined and $m$ is left-invalid, then $m$ stays left-invalid in row $a'$ while $m'$ is defined or left-invalid there; in both cases $\widehat H(a',m')\le\widehat H(a',m)$. If both are defined, Theorem~\ref{thm:cardinality} applies up to the first row in which $m$ (the smaller index, which becomes invalid first) turns left-invalid, and the previous cases then apply.
+\end{proof}
+
+Filling partial matrices with suitable placeholders before applying SMAWK is a classical device; see the discussion in \cite[Section~1]{Chan2021}. The new ingredient here is Theorem~\ref{thm:cardinality}.
+
+\subsection{The algorithm and its cost}\label{sec:algorithm}
+\paragraph{Entry oracle.} For the current row, compute the coefficient tables $P_{a,j}=\es_j(A_a)$ and $Q_{b,j}=\es_j(B_b)$ for $0\le j\le n$ by appending one value at a time with $c_j\leftarrow c_j+x\,c_{j-1}$ (in decreasing $j$). This costs $O(n)$ per value and $O(nK)$ in all. Then, for $a+b\ge n$,
+\begin{equation}\label{eq:oracle}
+ \Us_n(A_a\un B_b)=\binom{a+b}{n}^{-1}\sum_{j=0}^{n}P_{a,j}\,Q_{b,n-j},
+\end{equation}
+at $O(n)$ operations, a sum of nonnegative terms with no cancellation. A short candidate ($a+b<n$) is the product $P_{a,a}Q_{b,b}$, at $O(1)$ cost.
+
+\paragraph{Proof of Theorem~\ref{thm:main}.} Replace $n$ by $\min(n,K)$; this changes no value, because for $n>K$ every list is short and $F_n=F_K$ on lists of length at most $K$. Tabulate $\binom mn$ for $m\le K$ once per row, in $O(K)$ operations, by $\binom{m+1}{n}=\binom mn(m+1)/(m+1-n)$. Run SMAWK on $\widehat H$ with rightmost ties. It has at most $r$ rows and $K$ columns, so it makes $O(K)$ key evaluations, each $O(n)$ (placeholders cost $O(1)$). By Lemma~\ref{lem:completion} it returns, for every kept row $a$, the minimum of $\Us_n(A_a\un B_b)$ over tails with $a+b\ge n$. Separately, evaluate every short candidate ($a+b<n$); there are fewer than $n^2\le nK$ of them, each $O(1)$. For each $a$, combine the two minima, preferring the longer tail on ties, to get $\Raw_{r,r-a}$ and its minimising tail; then take prefix minima in $j=r-a$, at $O(r)$ cost. By Proposition~\ref{prop:reduction} this is the row. The total is $O(nK)$ operations and $O(nK)$ storage; summing over rows gives $O(nK^2)$.
+
+For inputs containing $+\infty$, let $h$ be the number of infinite e-values. Rows $r\le h$ are entirely infinite. For $r>h$, entries with $j<h$ are infinite (every candidate contains an infinite value), and for $j\ge h$,
+\begin{equation}\label{eq:infinity}
+ \DM_{r,j}=\DM^{\mathrm{fin}}_{r-h,\,j-h},
+\end{equation}
+where $\DM^{\mathrm{fin}}$ is computed on $(e_{h+1},\dots,e_K)$: candidates containing an infinite value cost $+\infty$, and the remaining candidates are exactly those of the finite suffix. The infinite bands cost no more than writing the output.
+\hfill$\square$
+
+\paragraph{A simpler variant.} Running SMAWK on $M$ (Theorem~\ref{thm:tm}) for rows $a\ge n$, and scanning the at most $n-1$ rows $a<n$ directly, gives $O(n^2K)$ per row. This rectangular method is $O(K)$ for fixed $n$ and has smaller constants at low orders (Section~\ref{sec:checks}); both are implemented and give identical outputs.
+
+\begin{center}
+\begin{tabular}{@{}p{.55\linewidth}p{.3\linewidth}@{}}
+\toprule
+Task & Arithmetic cost\\\midrule
+Sort once, if needed & $O(K\log K)$ comparisons\\
+Coefficient tables for one row & $O(nK)$\\
+Total-length search (long candidates) & $O(nK)$\\
+Short candidates & $O(\min(n^2,nK))$\\
+Prefix minima & $O(K)$\\
+Complete row (total-length method) & $O(nK)$\\
+Complete row (rectangular method) & $O(n^2K)$\\
+Complete matrix & $O(nK^2)$; $O(K^2)$ for fixed $n$\\
+Working storage, excluding output & $O(nK)$\\\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Mixtures of symmetric means}\label{sec:mixtures}
+This section asks which fixed mixtures $F=\sum_k w_k\Us_k$ (weights $w_k\ge0$, chosen in advance) inherit the method. Such mixtures are valid mergers of independent or sequential e-values when $\sum_kw_k\le1$, with $\Us_0=1$ \cite{VW2024}; Vovk uses $(U_1+U_2)/2$ in a sequential application \cite{Vovk2024}. Proposition~\ref{prop:reduction} applies to every such $F$, with each $\Us_k$ following the short-list rule \eqref{eq:F}. The answer is: mixtures of two adjacent orders work, and some mixtures with a wider gap do not.
+
+\begin{theorem}[adjacent orders]\label{thm:adjacent}
+Let $n\ge2$, $c,\lambda,\mu\ge0$ and $F=c+\lambda\Us_{n-1}+\mu\Us_n$. Then the array $M_F(a,b)=F(A_a\un B_b)$, for $n\le a\le r$ and $0\le b\le q$, satisfies \eqref{eq:tm} and is totally monotone. Consequently a row of the $F$ discovery matrix costs $O(n^2K)$ arithmetic operations (SMAWK on rows $a\ge n$ and direct scans of rows $a<n$), which is $O(K)$ for fixed $n$, and the matrix $O(n^2K^2)$.
+\end{theorem}
+\begin{proof}
+Use the notation of the proof of Theorem~\ref{thm:tm}: $S=A_a\un B_b$, $T=A_a\un B_c$, $z=e_{r-a}$, $\delta_k=\Us_k(T)-\Us_k(S)$, and $\delta_k'$ for the lists with $z$ appended. The constant $c$ cancels, so the premise is $\lambda\delta_{n-1}+\mu\delta_n\le0$ and we must show $\lambda\delta_{n-1}'+\mu\delta_n'\le0$. Since $a\ge n$, Theorem~\ref{thm:crossing} applies at degrees $n$ and $n-1$ (for $n-1\ge2$), and $\delta_0=0$; in contrapositive form it says
+\begin{equation}\label{eq:signs}
+ \delta_{k-1}>0\ \Longrightarrow\ \delta_k>0\qquad(2\le k\le n).
+\end{equation}
+Write $\gamma_k=(N+1-k)/(N+1)$, which decreases in $k$. By \eqref{eq:appenddiff}, whose last term is nonpositive,
+\[
+ \lambda\delta_{n-1}'+\mu\delta_n'\le\bigl[\lambda\gamma_{n-1}\delta_{n-1}+\mu\gamma_n\delta_n\bigr]
+ +\frac{z}{N+1}\bigl[\lambda(n-1)\delta_{n-2}+\mu n\,\delta_{n-1}\bigr].
+\]
+\emph{Case $\delta_n\le0$.} By \eqref{eq:signs}, $\delta_{n-1}\le0$ and $\delta_{n-2}\le0$, so every term is nonpositive.
+\emph{Case $\delta_n>0$.} If $\lambda=0$, the premise $\mu\delta_n\le0$ forces $\mu=0$, $F$ is constant and there is nothing to prove. If $\lambda>0$, the premise gives $\lambda\delta_{n-1}\le-\mu\delta_n\le0$, so $\delta_{n-1}\le0$ and, by \eqref{eq:signs}, $\delta_{n-2}\le0$. The second bracket is then nonpositive, and the first equals
+\[
+ \gamma_n(\lambda\delta_{n-1}+\mu\delta_n)+(\gamma_{n-1}-\gamma_n)\,\lambda\delta_{n-1}\le0 .
+\]
+In both cases the comparison persists from $a$ to $a+1$, and induction on $a$ (the appended pair has the same form) gives \eqref{eq:tm}. The cost bound follows as for the rectangular method, with an $O(n)$ oracle built from the same coefficient tables.
+\end{proof}
+
+For $n=2$, $F=c+\lambda U_1+\mu U_2$ is the family treated in \cite[Theorem~2.3]{EP2026}. The proof uses only the sign pattern \eqref{eq:signs}, which for a single comparison says that $k\mapsto\delta_k$ changes sign at most once, from nonpositive to positive. The next example shows that this sign pattern does not control mixtures whose degrees are three apart.
+
+\begin{proposition}[a mixture that is not totally monotone]\label{prop:counter}
+Let $F=(9\Us_1+\Us_4)/10$, $K=9$, $(e_1,\dots,e_9)=(130,130,2,\tfrac{17}{10},\tfrac32,\tfrac32,0,0,0)$ and $r=5$. Then
+\[
+ F(A_4\un B_4)=\tfrac{527241}{28000}<F(A_4\un B_3)=\tfrac{6747}{350},\qquad
+ F(A_5\un B_4)=\tfrac{918581}{3600}>F(A_5\un B_3)=\tfrac{346931}{1400},
+\]
+so the rightmost minimising tail moves left (from $4$ to $3$) as the core grows from $4$ to $5$, and $M_F$ is not totally monotone on rows $a\ge4$. SMAWK with rightmost ties applied to $M_F$ (rows $a\ge4$, with rows $a<4$ scanned) returns $\DM_{5,0}=\tfrac{918581}{3600}\approx255.2$, whereas the correct value \eqref{eq:D} is $\tfrac{346931}{1400}\approx247.8$. The same reversal persists after adding $10^{-6}(K+1-i)$ to each $e_i$, which makes every input positive, so positivity does not help. It also persists after adding small weights on intermediate orders, for example for $(9\Us_1+\Us_2/1000+\Us_4)/10$ and $(9\Us_1+\Us_2/100+\Us_3/100+\Us_4)/10$.
+\end{proposition}
+\begin{proof}
+Direct exact evaluation; the script \texttt{extensions.py} recomputes every value, the wrong SMAWK entry, the subset-enumeration value and the perturbed variants.
+\end{proof}
+
+The failure is not conservative: the fast method would report stronger evidence than the data support. So the number of orders in a mixture is not what matters; the spread of the orders and the weights are. Five mixtures whose orders span at most two, including $(\Us_1+\Us_3)/2$ and $(\Us_1+\Us_2+\Us_3)/3$, showed no violation in our checks (Section~\ref{sec:checks}), but we have no proof. Which weight vectors $(w_k)$ give totally monotone arrays is open.
+
+\section{Relation to the earlier release and its conjecture}\label{sec:relation}
+This section states precisely what this paper adds to \cite{EP2026} and what it leaves open.
+
+\paragraph{The case $n=2$.} For $n=2$, Theorem~\ref{thm:crossing} is the central-insertion lemma \cite[Lemma~4.1]{EP2026} (with a different proof), Theorem~\ref{thm:tm} is its Corollary~5.2, and Theorem~\ref{thm:adjacent} covers its mixtures. Nothing new is claimed for $n=2$ beyond the total-length indexing.
+
+\paragraph{The chord inequality.} The earlier release writes $d$ for the degree; here we translate its statements into our notation, with degree $n\ge3$. It works with \emph{gap configurations}: a list $S=A\un B$ with nonempty upper block $A$, and an inserted list $C$ whose entries lie between $\max B$ and $\min A$; so $A,C,B$ are separated and $T=S\un C$. Writing $\pi_n(S)=\Us_n(S)/\Us_{n-1}(S)$, its Conjecture~8.1 asserts that
+\[
+ G_n(S;C)=(n-1)\bigl[\Us_n(T)-\Us_n(S)\bigr]-n\,\pi_n(S)\bigl[\Us_{n-1}(T)-\Us_{n-1}(S)\bigr]\ge0
+\]
+whenever $|S|\ge n$ and $\Us_{n-1}(S)>0$. Its Proposition~8.2 derives from $G_n\ge0$ the implication \eqref{eq:crossing} when $\Us_n(S)>0$, and its Theorem~8.3 turns the implication into $O(n^2K)$ rows for strictly positive inputs, using it only for upper blocks with $|A|\ge n$. Theorem~\ref{thm:crossingpos} proves the implication whenever $\Us_n(S)>0$, for every upper-block size and with zeros allowed, so the conclusion of Proposition~8.2 of \cite{EP2026} holds under that proposition's own hypotheses (in the setting $|S|\ge n$ of that section) without the chord inequality. Theorem~\ref{thm:crossing} proves it when $|A|\ge n-1$ even if $\Us_n(S)=0$. Consequently the conclusion of Theorem~8.3 of \cite{EP2026} holds unconditionally and for inputs with zeros (Theorem~\ref{thm:main}), with $O(nK)$ instead of $O(n^2K)$ per row.
+
+The chord inequality itself is a quantitative strengthening of the implication, and it remains open. We record three facts. First, our exact checks found no violation (Section~\ref{sec:checks}). Second, the gap condition is essential: when the inserted values lie outside the gap, $G_n$ takes negative values. Third, the single-crossing property used in Lemma~\ref{lem:equal} does not suffice. By \eqref{eq:coeff}, with $x=s$ the sorted list $S$ and $y=\rho$ the derivative roots, the chord inequality, when $\Us_n(S)>0$ so that the ratios are defined, says $(n-1)(\omega_n-1)\ge n(\omega_{n-1}-1)$ for the ratios $\omega_j=\es_j(y)/\es_j(x)$. This fails for general pairs satisfying the hypotheses of Lemma~\ref{lem:equal}: with $n=4$, $x=(30,\tfrac{80}{3},10,\tfrac1{15},0)$ and $y=(27,24,9,\tfrac{7}{150},0)$ (take $h=4$ and $k=3$: $y_i\le x_i$ for $i\le4$, $y_5=x_5$ and $y_4>0$, so hypothesis (i) holds; also $\es_j(x)>0$ for $j\le4$) one gets $3\omega_4+1-4\omega_3=-\tfrac{13755811}{36410000}<0$. A proof would have to use more of the structure of derivative roots.
+
+\paragraph{Mixtures.} The earlier release proves linear rows for $c+aU_1+bU_2$. Theorem~\ref{thm:adjacent} extends this to adjacent orders at every degree, and Proposition~\ref{prop:counter} shows that some mixtures of more distant orders cannot be handled by the same search.
+
+\section{The statistical object is unchanged}\label{sec:validity}
+This section confirms that the fast algorithm computes Vovk and Wang's matrix, so its statistical guarantee carries over unchanged.
+
+Proposition~\ref{prop:reduction} shows that \eqref{eq:raw} equals the subset definition \eqref{eq:D}, for $F_n$ and for every mixture in Section~\ref{sec:mixtures}, so the fast algorithms compute exactly the matrix of \cite{VW2024}. For the reader's convenience we recall the guarantee \cite{VW2023,VW2024}. Let $I_0$ be the (unknown) set of true null hypotheses, and suppose $F((E_i)_{i\in I_0})$ is an e-variable, which holds for $F_n$ and the mixtures above when the base e-variables are independent or sequential and the weights are fixed in advance with $\sum_kw_k\le1$. Let $\tau_r=|R_r\setminus I_0|$ be the number of true discoveries among the top $r$. Whenever $\tau_r<r$, \eqref{eq:D} gives $\DM_{r,\tau_r}\le F((E_i)_{i\in I_0})$. Setting $\DM_{r,r}=1$ and, for $\alpha\in(0,1)$, $L_r=\min\{j:\DM_{r,j}<1/\alpha\}$, Markov's inequality gives
+\begin{equation}\label{eq:validity}
+ \Pr\{L_r\le\tau_r\ \text{for all }r\}\ge1-\alpha,
+\end{equation}
+even though the ranking depends on the data, because one true-null e-variable bounds every row. Choosing the order $n$ or the weights after seeing the data would need a separate argument. The algorithms use the full subset closure; if logical restrictions rule out some sets as possible true-null sets, a model-aware bound could be larger, and we do not exploit such restrictions.
+
+\section{Computational checks}\label{sec:checks}
+This section lists what the accompanying code checks. The proofs above establish every claim; the checks test the implementations and guard against errors in the proofs. All correctness checks use exact rational arithmetic and explicit failure tests, so they also run under Python's optimised mode; the cost counts in the last paragraph use floating-point inputs and measure work, not correctness.
+
+\paragraph{Implementations against the definition.} Both implementations (rectangular, $O(n^2K)$ per row; total-length, $O(nK)$) agree with an exhaustive core-and-tail scan on $59{,}880$ rows: every decreasing list of length up to nine over $\{0,\tfrac12,1,2,7\}$, every row and every order up to $\min(K,4)$, comparing raw values, regularised values and minimising tails. They agree with a separate enumeration of all subsets in \eqref{eq:D}, with products computed directly, on $1{,}045$ complete matrices ($15{,}540$ entries, $K\le6$, including orders above $K$). A further $600$ random rational rows with $K\le64$ and $75$ rows with infinite inputs pass. As a negative control, a copy of SMAWK that keeps leftmost ties disagrees with the exhaustive scan on $1{,}379$ of $3{,}012$ census rows, so the comparison would catch that error.
+
+\paragraph{The crossing theorem.} Direct subset-product checks cover $61{,}876$ equal-length cases of Lemma~\ref{lem:equal}(i) ($20{,}626$ at the boundary $k=h$) and $22{,}406$ insertion cases of Theorem~\ref{thm:crossing} ($6{,}566$ at $a=n-1$). A separately written audit checks $47{,}046$ further insertion cases ($12{,}726$ at $a=n-1$), the counterexamples of Remark~\ref{rem:sharp}, and $40$ matrices against its own subset closure. These families overlap and should not be added. In the regime that only Theorem~\ref{thm:crossingpos} covers (zeros present, upper block $a\le n-2$, $\Us_n(S)>0$, $n=3,\dots,6$), $20{,}000$ random exact cases show no violation of either implication.
+
+\paragraph{Mixtures.} For the adjacent-order mixtures of Theorem~\ref{thm:adjacent} ($n=2,\dots,5$, five weight vectors each), condition \eqref{eq:tm} holds in all $757{,}898$ row-and-column comparisons over $1{,}281$ census lists (alphabet $\{0,\tfrac12,1,3,10\}$, lengths $2$ to $8$) and $400$ random rational lists, and, for two of the five weight vectors at each $n$ (lists of length up to six over $\{0,\tfrac12,1,3\}$), the resulting SMAWK rows agree with subset enumeration on $24{,}864$ entries. The script reproduces Proposition~\ref{prop:counter}, including the wrong SMAWK entry and the two three-order variants. For five mixtures with a degree gap of two, including $(U_1+U_3)/2$ and $(U_1+U_2+U_3)/3$, it finds no violation in $156{,}729$ comparisons; this is evidence, not proof.
+
+\paragraph{The chord inequality.} On $5{,}907$ seeded random gap configurations ($n=3,\dots,6$, zeros allowed in the lower block, $2{,}961$ of them with two-valued insertions at the ends of the gap), $G_n$ is never negative. In a control with the same lists but inserted values outside the gap, $G_n<0$ in $611$ of $5{,}907$ cases. The one-crossing example of Section~\ref{sec:relation} is reproduced exactly. This is evidence, not proof.
+
+\paragraph{Cost.} On decreasing samples of $10^Z$ with $Z$ uniform on $[-1.5,1.5]$ (fixed seed) and $K=1024$, the number of distinct candidate evaluations was:
+\begin{center}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Output, method & $n$ & Evaluations & Full grid & Ratio\\\midrule
+Row $r=512$, rectangular & 2 & 2,679 & 262,656 & 98.0\\
+Row $r=512$, rectangular & 4 & 3,679 & 262,656 & 71.4\\
+Row $r=512$, total length & 2 & 2,947 & 262,656 & 89.1\\
+Row $r=512$, total length & 4 & 2,967 & 262,656 & 88.5\\
+Matrix, rectangular & 2 & 2,395,728 & 179,481,600 & 74.9\\
+Matrix, rectangular & 4 & 3,411,628 & 179,481,600 & 52.6\\
+Matrix, total length & 2 & 2,799,658 & 179,481,600 & 64.1\\
+Matrix, total length & 4 & 2,831,139 & 179,481,600 & 63.4\\
+\bottomrule
+\end{tabular}
+\end{center}
+The full grid is the $\sum_r r(K-r+1)=K(K+1)(K+2)/6$ candidates scanned by the baseline, and the ratio counts avoided evaluations, not elapsed time. At $n=64$ (row $r=512$) the rectangular and total-length methods evaluated $34{,}187$ and $4{,}986$ candidates, which shows the better dependence on $n$. In plain Python the complete $1024\times1024$ matrices took a few seconds; timings depend on the machine and are not claims. Figure~\ref{fig:work} plots the counts.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.98\linewidth]{figures/oracle_evaluations.pdf}
+\caption{Distinct candidate evaluations on the benchmark family. (A) Both methods against the exhaustive grid for $n=2$. (B) One row ($K=1024$, $r=512$) as the order $n$ grows.}
+\label{fig:work}
+\end{figure}
+
+\paragraph{Floating point.} The exact mode is certified by the theorems. The floating-point mode is convenient but uncertified: near ties, underflow or overflow can change a comparison inside SMAWK, and for large $n$ the unnormalised coefficients $\es_j$ overflow long before $K=10^4$. Exact inputs and exact mode should be used when decisions must be certified.
+
+\section{Related work, limits and open questions}\label{sec:scope}
+This section places the result among neighbouring work and lists what remains open.
+
+The problem, the discovery-matrix framework and the short-list convention are due to Vovk and Wang \cite{VW2023,VW2024}; SMAWK is due to Aggarwal, Klawe, Moran, Shor and Wilber \cite{SMAWK}; the $n=2$ case and the reduction of higher orders to the chord inequality are in \cite{EP2026}. The classical ingredients of our proof are Rolle interlacing, Newton's inequalities and pair transfers. Pe\v{c}ari\'c, Wen, Wang and Lu \cite{PWWL2005} generalise Maclaurin's inequalities by comparing elementary-symmetric ratios of two positive tuples $x$ and $y$ under the hypothesis that $y$ and $x/y$ are similarly ordered; our derivative-root pairs have a single crossing of coordinates, which does not in general give that hypothesis, so we do not use their theorem. We did not find the degree-crossing theorem stated elsewhere.
+
+Hartog and Lei \cite{HL2025} compute e-Holm (arithmetic-mean closed testing) in $O(K)$ after sorting; their Lemma~G.1, a monotone tail index for the arithmetic mean with one required element, is the closest antecedent of total monotonicity. Dubey and Huo use elementary symmetric polynomials for model-based family-wise error control \cite{DH2026a} and for pooling sequential evidence, with a conservative least-favourable shortcut \cite[Section~3.4]{DH2026b}; their targets differ from discovery matrices. Vovk \cite{Vovk2026} adapts the arithmetic-mean discovery-matrix algorithm to compute an FDR frontier for closed eBH in quadratic time; it does not concern products. A search of arXiv and Semantic Scholar on 25 November 2026 (citations of \cite{VW2024}; phrase searches for discovery matrices, elementary symmetric means and closed testing with e-values) found no other work on linear-time rows for $U_n$.
+
+\paragraph{Limits.} The results cover pure $\Us_n$ for every fixed $n$ and mixtures of two adjacent orders; general mixtures can fail. Bounds count arithmetic operations, not bit operations. The floating-point mode is not certified. The statistical reading needs independent or sequential e-values and an order and weights fixed in advance.
+
+\paragraph{Open questions.} (1) Prove or refute the chord inequality, Conjecture~8.1 of \cite{EP2026}. (2) Characterise the mixtures $\sum_kw_k\Us_k$ with totally monotone candidate arrays; gaps of two orders are the first open case. (3) Find the best dependence on $n$ when $n$ grows with $K$. (4) Give a certified floating-point mode, for example scaled coefficients with exact fallback on near ties. (5) Answer threshold queries (the smallest $j$ with $\DM_{r,j}<1/\alpha$) faster than whole rows.
+
+\section*{AI-use statement}
+This paper was prepared with substantial assistance from AI systems, which drafted the proofs, the code and the text, carried out internal reviews and an independent proof audit, and ran the computational checks. The results have not been refereed. The proofs are informal mathematical proofs, not machine-checked; the computations are finite checks that support but do not replace them.
+
+\section*{Code and data}
+\sloppy
+The implementations \texttt{discovery\_matrices.py} (rectangular method) and \texttt{discovery\_matrices\_cardinality.py} (total-length method) use only the Python standard library. The scripts \texttt{validate.py}, \texttt{validate\_cardinality.py}, \texttt{verify\_crossing.py}, \texttt{audit\_boundaries.py} and \texttt{extensions.py} produce every count in Section~\ref{sec:checks}, \texttt{benchmark.py} and \texttt{benchmark\_cardinality.py} the cost table, and \texttt{make\_figures.py} the figure. \texttt{run\_checks.sh} runs the exact checks.
+
+\appendix
+\section{Newton's inequality for coefficients}\label{app:logconcavity}
+This appendix proves \eqref{eq:newton}. The coefficients $(\es_j(X))_j$ of $\prod_{x\in X}(1+xt)$ form a log-concave sequence without internal zeros when $X$ is nonnegative. Start from the sequence $(1)$. If a nonnegative sequence $(a_j)$ has no internal zeros and is log-concave, appending a factor $1+xt$ gives $b_j=a_j+xa_{j-1}$ and
+\[
+ b_j^2-b_{j-1}b_{j+1}=(a_j^2-a_{j-1}a_{j+1})+x(a_ja_{j-1}-a_{j-2}a_{j+1})+x^2(a_{j-1}^2-a_{j-2}a_j).
+\]
+The first and last terms are nonnegative by log-concavity, and the middle one because the ratios $a_j/a_{j-1}$ decrease on the support. Boundary terms follow by extending with zeros, and the new sequence again has no internal zeros. Induction over the factors proves \eqref{eq:newton}.
+
+\begin{thebibliography}{99}
+\bibitem{SMAWK} A.~Aggarwal, M.~M. Klawe, S.~Moran, P.~Shor and R.~Wilber. Geometric applications of a matrix-searching algorithm. \emph{Algorithmica} 2 (1987), 195--208. \doi{10.1007/BF01840359}.
+\bibitem{Chan2021} T.~M. Chan. (Near-)linear-time randomized algorithms for row minima in Monge partial matrices and related problems. In \emph{Proceedings of the 2021 ACM-SIAM Symposium on Discrete Algorithms (SODA)}, 1465--1482. SIAM, 2021. \doi{10.1137/1.9781611976465.88}.
+\bibitem{DH2026a} P.~Dubey and X.~Huo. Optimal multiple testing under family-wise error control: elementary symmetric polynomials and a scalable algorithm. arXiv:2604.10986 (2026).
+\bibitem{DH2026b} P.~Dubey and X.~Huo. Pooling sequential evidence across hypotheses: rate-optimal multiple testing at a fixed horizon. arXiv:2609.27465 (2026).
+\bibitem{EP2026} Anonymous. Linear-time rows for quadratic e-value discovery matrices. Evidence Press, version 0.1.0-candidate (2026). \doi{10.5281/zenodo.24264048}.
+\bibitem{HL2025} W.~Hartog and L.~Lei. Family-wise error rate control with e-values. arXiv:2501.09015 (2025).
+\bibitem{PWWL2005} J.~Pe\v{c}ari\'c, J.~Wen, W.-L. Wang and T.~Lu. A generalization of Maclaurin's inequalities and its applications. \emph{Mathematical Inequalities \& Applications} 8(4) (2005), 583--598. \doi{10.7153/mia-08-55}.
+\bibitem{Vovk2024} V.~Vovk. Multiple testing in game-theoretic probability: pictures and questions. arXiv:2403.11767 (2024).
+\bibitem{Vovk2026} V.~Vovk. Tuning the false discovery rate in the closed eBH procedure. arXiv:2611.28708 (2026).
+\bibitem{VW2023} V.~Vovk and R.~Wang. Confidence and discoveries with e-values. \emph{Statistical Science} 38(2) (2023), 329--354. \doi{10.1214/22-STS874}.
+\bibitem{VW2024} V.~Vovk and R.~Wang. True and false discoveries with independent and sequential e-values. \emph{Canadian Journal of Statistics} 52(4) (2024), e11833. \doi{10.1002/cjs.11833}.
+\end{thebibliography}
+\end{document}

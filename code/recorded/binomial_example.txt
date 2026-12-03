@@ -1,0 +1,10 @@
+Independent Bernoulli model: K=256, r=128, n=16, seeded path, 63 alternatives among the selected 128.
+eps=1/20, blocks=7539, threshold=10: boundary from lower, exact, upper = [13, 13, 13].
+eps=1/20, blocks=7539, threshold=20: boundary from lower, exact, upper = [11, 11, 11].
+eps=1/20, blocks=7539, threshold=100: boundary from lower, exact, upper = [4, 4, 4].
+eps=1/10, blocks=4468, threshold=10: boundary from lower, exact, upper = [13, 13, 14].
+eps=1/10, blocks=4468, threshold=20: boundary from lower, exact, upper = [11, 11, 11].
+eps=1/10, blocks=4468, threshold=100: boundary from lower, exact, upper = [4, 4, 4].
+eps=1/2, blocks=1289, threshold=10: boundary from lower, exact, upper = [13, 13, 15].
+eps=1/2, blocks=1289, threshold=20: boundary from lower, exact, upper = [11, 11, 11].
+eps=1/2, blocks=1289, threshold=100: boundary from lower, exact, upper = [4, 4, 4].

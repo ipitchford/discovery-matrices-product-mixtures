@@ -1,0 +1,8 @@
+t=16: returned/exact=1241/600
+t=25: returned/exact=208/75
+t=100: returned/exact=1313/150
+t=1000: returned/exact=121121/1500
+t=1000000: returned/exact=120001120001/1500000
+rectangular: weights=(5,2,2)/9, n=20, x=1000000; tail choices at a=4,3 [22, 22]; exact [[20], [22]]
+total-size: weights=(5,2,2)/9, n=20, x=1000000; tail choices at a=4,3 [22, 22]; exact [[20], [22]]
+PASS

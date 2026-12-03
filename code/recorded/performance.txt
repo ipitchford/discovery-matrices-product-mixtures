@@ -1,0 +1,7 @@
+CPython 3.12.16; Linux 6.18.64 x86_64; single-process, standard library.
+Fixed inputs sorted from ((17*i mod 157)/23 for i=0,...,K-1), r=K/2, epsilon=1/10.
+Times are medians of three wall-clock runs after one warm-up each; order alternated. Table setup inside; shared sorted-input generation outside. Separate tracemalloc peak is Python allocations, not RSS.
+K | blocks / cells | exact median s | certificate median s | exact peak KiB | certificate peak KiB
+128 | 1941 / 4160 | 0.0432 | 0.0527 | 37.1 | 78.0
+256 | 4468 / 16512 | 0.2738 | 0.1416 | 77.6 | 161.4
+512 | 9806 / 65792 | 0.6819 | 0.2996 | 160.6 | 344.9
